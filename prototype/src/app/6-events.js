@@ -90,13 +90,15 @@ document.addEventListener('click', e => {
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
   }
   if (d.copyLink != null) { notify('Prototype: a share link would be created. You confirm which site it belongs to when it is used.'); return; }
+  if (d.agroup) { S.agroups[d.agroup] = !S.agroups[d.agroup]; return render(); }
   if (d.message) { const [k, qid, sid] = d.message.split('|'); return messageDrawer(k, qid, sid); }
   if (d.sendMessage) {
     const [k, qid, sid] = d.sendMessage.split('|'), rec = Q(p, qid).recipients.find(x => x.siteId === sid);
     if (k === 'remind') rec.reminded = D.today;
+    if (k === 'cdaRemind') { rec.cda = rec.cda || {}; rec.cda.reminded = D.today; }
     if (k === 'deactivate') rec.deactivated = [D.today, $('#msg-body').value];
     if (k === 'resend') { const fq = Q(p, qid), nd = resendDeadline(fq, rec); Object.assign(rec, {sent: D.today, opened: '', resent: true}); if (nd > fq.deadline) Object.assign(rec, {deadline: nd, extended: D.today}); delete rec.declined; delete rec.deactivated; }
-    closeDrawer(); notify({remind: 'Reminder sent', deactivate: 'Questionnaire deactivated and the site told', resend: 'Questionnaire resent'}[k] + ' to ' + V(p, sid).name); return render();
+    closeDrawer(); notify({remind: 'Reminder sent', cdaRemind: 'CDA reminder sent', deactivate: 'Questionnaire deactivated and the site told', resend: 'Questionnaire resent'}[k] + ' to ' + V(p, sid).name); return render();
   }
   // CDA: only a person marks it final; undo puts it back to Returned, Downloaded or Sent.
   if (d.cdaFinal) return cdaFinalDrawer(d.cdaFinal);

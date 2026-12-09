@@ -28,6 +28,7 @@ for (const [name, hash] of screens) {
   await page.goto(url + hash); await page.waitForTimeout(150)
   await page.screenshot({path: out + '/' + name + '.png', fullPage: process.argv.includes('--full')})
   const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) wide.push(name + ' +' + o)
+  const rowOver = await page.evaluate(() => [...document.querySelectorAll('.combined-entity-row')].filter(r => r.scrollWidth > r.clientWidth + 1).length); if (rowOver) wide.push(name + ' rows spill ' + rowOver)
 }
 await page.goto(url + '#p1/sites'); await page.waitForTimeout(100)
 for (const [name, call] of drawers) { await page.evaluate('window.feasibility.' + call); await page.waitForTimeout(250); await page.screenshot({path: out + '/' + name + '.png'}); await page.keyboard.press('Escape'); await page.waitForTimeout(50) }

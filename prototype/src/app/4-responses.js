@@ -128,30 +128,43 @@ function renderAssessment(p) {
     opt('segment', 'Stage', pair(SEGMENTS.filter(sg => submitted(p).some(r => stageOf(p, V(p, r.siteId)) === sg)))) + opt('show', 'Assessment', [['complete', 'Fully assessed'], ['open', 'Not fully assessed']]) + opt('verdict', 'Overall verdict', pair([...RATINGS, 'Not assessed'])) + '<button type="button" data-af-reset>Reset</button></div></div>';
   return head + (p.selection ? selectionPanel(p) : panel('Projection', projectionPanel(p), 'proj-panel')) + toggle + (S.atab === 'Table' ? filters + assessmentTable(p) : renderViews(p));
 }
+// Sites as rows; columns in groups that expand or shrink to one key column (S.agroups).
 function assessmentTable(p) {
   const fq = Q(p, S.atQ), f = S.af;
   const subs = submitted(p, fq.id).filter(s => (!f.segment || stageOf(p, V(p, s.siteId)) === f.segment) && (!f.show || (f.show === 'complete') === !needsAssessing(p, s)) && (!f.verdict || (verdictOf(p, s)?.[0] || 'Not assessed') === f.verdict));
   if (!subs.length) return '<section class="panel"><p class="pad">' + (submitted(p, fq.id).length ? 'No responses match these filters.' : 'No responses to this questionnaire yet.') + '</p></section>';
-  const ind = subs.map(s => indicators(p, s)), hl = s => s.siteId === S.atHighlight ? ' class="hl"' : '';
-  // One row per indicator, with the best value marked. best: 'max' or 'min'.
-  const indRow = (label, sub, get, fmt, best, bestTag) => {
+  const ind = subs.map(s => indicators(p, s));
+  // A column: label, sub-label and a cell for response i. best: 'max' or 'min' marks the best value.
+  const numCol = (label, sub, get, fmt, best, bestTag) => {
     const vals = ind.map(get), known = vals.filter(x => x != null);
-    if (!known.length) return '';
+    if (!known.length) return null;
     const top = best === 'max' ? Math.max(...known) : Math.min(...known);
-    return '<tr class="resp ind"><td>' + label + (sub ? '<small class="row-sub">' + sub + '</small>' : '') + '</td>' + subs.map((s, i) => '<td' + hl(s) + '>' + (vals[i] == null ? '—' : '<span class="num">' + fmt(vals[i]) + '</span>' + (known.length > 1 && vals[i] === top ? ' ' + tag(bestTag, 'good') : '')) + '</td>').join('') + '</tr>';
+    return {label, sub, cell: i => vals[i] == null ? '<small class="muted">—</small>' : '<span class="num">' + fmt(vals[i]) + '</span>' + (known.length > 1 && vals[i] === top ? ' ' + tag(bestTag, 'good') : '')};
   };
-  const rows = ['<tr class="resp"><td>Completion</td>' + subs.map(s => { const c = completion(p, s); return '<td' + hl(s) + '>' + c.done + ' of ' + c.total + ' required answered' + (c.missing.length ? '<small class="row-sub">Missing: ' + c.missing.map(q => E(q.text)).join('; ') + '</small>' : '') + '</td>'; }).join('') + '</tr>',
-    indRow('Eligible patients', 'Patients meeting all criteria, ' + periodShort(p.scope), x => x.eligible, num, 'max', 'Highest'),
-    indRow('Enrolment', 'Realistic patients a month', x => x.enrolment_rate, num, 'max', 'Fastest'),
-    indRow('Screen failure', 'Expected', x => x.screen_failure, x => x + '%', 'min', 'Lowest'),
-    indRow('Weeks to start', 'From the final protocol', x => x.startup_weeks, String, 'min', 'Fastest'),
-    ind.some(x => x.facilities) ? '<tr class="resp ind"><td>Required facilities<small class="row-sub">From the facilities grid</small></td>' + subs.map((s, i) => { const x = ind[i].facilities; return '<td' + hl(s) + '>' + (x ? x.met + ' of ' + x.total + ' on site' + (x.partner ? '<small class="row-sub">' + x.partner + ' through a partner</small>' : '') + (x.met + x.partner < x.total ? ' ' + tag('Gap', 'risk') : '') : '—') + '</td>'; }).join('') + '</tr>' : '',
-    '<tr class="resp ind"><td>Requirements checked<small class="row-sub">Facilities and qualifications, on Sites</small></td>' + subs.map(s => { const q = qualSummary(p, V(p, s.siteId)); return '<td' + hl(s) + '>Required ' + q.met + ' of ' + q.total + ' met' + (q.part ? ' · ' + q.part + ' partly' : '') + '</td>'; }).join('') + '</tr>',
-    indRow('Budget, one-off', 'Start-up and other one-off lines', x => x.budget?.one_off, money, 'min', 'Lowest'),
-    indRow('Budget, per patient', '', x => x.budget?.per_patient, money, 'min', 'Lowest')];
-  for (const c of crits(p)) rows.push('<tr><td>' + E(c.text) + '</td>' + subs.map(s => { const [rt, note, by, d] = assessOf(p, s)[c.id] || []; return '<td' + hl(s) + '>' + ratingTag(rt) + (note ? '<p class="answer" style="margin:6px 0 0;font-size:13px">' + E(note) + '</p>' : '') + (by ? meta(by, d, A[by] ? 'draft' : '') : '') + '</td>'; }).join('') + '</tr>');
-  rows.push('<tr class="resp verdict-row"><td>Overall verdict</td>' + subs.map(s => { const vd = verdictOf(p, s) || []; return '<td' + hl(s) + '>' + ratingTag(vd[0]) + (vd[1] ? '<p class="answer" style="margin:6px 0 0;font-size:13px">' + E(vd[1]) + '</p>' : '') + (vd[2] ? meta(vd[2], vd[3]) : '') + '</td>'; }).join('') + '</tr>');
-  return '<section class="panel" style="margin-top:0"><div class="scroll"><table class="cmp" style="--cols:' + subs.length + '"><thead><tr><th>Indicator or criterion</th>' + subs.map(s => '<th class="vhead' + (s.siteId === S.atHighlight ? ' hl' : '') + '">' + siteName(p, s.siteId) + '<small class="row-sub" style="text-transform:none;letter-spacing:0">' + E(V(p, s.siteId).loc) + ' · ' + segDot(stageOf(p, V(p, s.siteId))) + ' ' + E(stageOf(p, V(p, s.siteId))) + '</small>' + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Indicators are calculated from the answers; there is no weighting. Ratings drafted by an assistant are marked draft until a person changes them.</p></section>';
+  const rated = (rt, note, by, d, draft) => ratingTag(rt) + (note ? '<p class="answer cell-note">' + E(note) + '</p>' : '') + (by ? meta(by, d, draft) : '');
+  const groups = [
+    {id: 'ind', name: 'Indicators', key: 1, cols: [
+      {label: 'Completion', sub: 'Required questions', cell: i => { const c = completion(p, subs[i]); return c.done + ' of ' + c.total + (c.missing.length ? '<small class="row-sub">Missing: ' + c.missing.map(q => E(q.text)).join('; ') + '</small>' : ''); }},
+      numCol('Eligible patients', 'Meeting all criteria, ' + periodShort(p.scope), x => x.eligible, num, 'max', 'Highest'),
+      numCol('Enrolment', 'Realistic a month', x => x.enrolment_rate, num, 'max', 'Fastest'),
+      numCol('Screen failure', 'Expected', x => x.screen_failure, x => x + '%', 'min', 'Lowest'),
+      numCol('Weeks to start', 'From the final protocol', x => x.startup_weeks, String, 'min', 'Fastest')]},
+    {id: 'req', name: 'Requirements', key: 1, cols: [
+      ind.some(x => x.facilities) ? {label: 'Required facilities', sub: 'From the facilities grid', cell: i => { const x = ind[i].facilities; return x ? x.met + ' of ' + x.total + ' on site' + (x.partner ? '<small class="row-sub">' + x.partner + ' through a partner</small>' : '') + (x.met + x.partner < x.total ? ' ' + tag('Gap', 'risk') : '') : '<small class="muted">—</small>'; }} : null,
+      {label: 'Requirements checked', sub: 'Facilities and qualifications', cell: i => { const q = qualSummary(p, V(p, subs[i].siteId)); return 'Required ' + q.met + ' of ' + q.total + ' met' + (q.part ? '<small class="row-sub">' + q.part + ' partly</small>' : ''); }}]},
+    {id: 'budget', name: 'Budget', key: 1, cols: [
+      numCol('One-off', 'Start-up and other one-off lines', x => x.budget?.one_off, money, 'min', 'Lowest'),
+      numCol('Per patient', 'Per randomised patient', x => x.budget?.per_patient, money, 'min', 'Lowest')]},
+    {id: 'assess', name: 'Assessment', key: -1, cols: [
+      ...crits(p).map(c => ({label: E(c.text), sub: '', cell: i => { const [rt, note, by, d] = assessOf(p, subs[i])[c.id] || []; return rated(rt, note, by, d, A[by] ? 'draft' : ''); }})),
+      {label: 'Overall verdict', sub: '', verdict: true, cell: i => { const vd = verdictOf(p, subs[i]) || []; return rated(vd[0], vd[1], vd[2], vd[3]); }}]}];
+  const shown = groups.map(g => { g.cols = g.cols.filter(Boolean); const open = S.agroups[g.id], key = g.cols[g.key < 0 ? g.cols.length - 1 : Math.min(g.key, g.cols.length - 1)]; return {...g, open, show: open ? g.cols : [key]}; }).filter(g => g.cols.length);
+  const gh = shown.map(g => '<th class="ghead gstart" colspan="' + g.show.length + '"><button type="button" class="group-toggle" data-agroup="' + g.id + '" aria-expanded="' + g.open + '">' + i15(g.open ? I.minus : I.plus) + '<span>' + g.name + '</span>' + (g.cols.length > 1 ? '<small>' + (g.open ? 'Shrink' : plural(g.cols.length, 'column')) + '</small>' : '') + '</button></th>').join('');
+  const ch = shown.map(g => g.show.map((c, k) => '<th class="' + (k ? '' : 'gstart') + (c.verdict ? ' vcol' : '') + '">' + c.label + (c.sub ? '<small class="row-sub">' + c.sub + '</small>' : '') + '</th>').join('')).join('');
+  const rows = subs.map((s, i) => { const v = V(p, s.siteId), st = stageOf(p, v);
+    return '<tr' + (s.siteId === S.atHighlight ? ' class="hl"' : '') + '><th scope="row">' + siteName(p, s.siteId) + '<small class="row-sub">' + E(v.loc) + ' · ' + segDot(st) + ' ' + E(st) + '</small>' + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</th>' +
+      shown.map(g => g.show.map((c, k) => '<td class="' + (k ? '' : 'gstart') + (c.verdict ? ' vcol' : '') + '">' + c.cell(i) + '</td>').join('')).join('') + '</tr>'; }).join('');
+  return '<section class="panel" style="margin-top:0"><div class="scroll"><table class="asm"><thead><tr><th rowspan="2" class="corner">Site</th>' + gh + '</tr><tr>' + ch + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Open or shrink a group of columns from its heading; a shrunk group shows its key column. Indicators are calculated from the answers; there is no weighting. Ratings drafted by an assistant are marked draft until a person changes them.</p></section>';
 }
 function selectionPanel(p) {
   const s = p.selection, group = sg => p.sites.filter(v => v.segment === sg);

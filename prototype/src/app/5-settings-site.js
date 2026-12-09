@@ -166,13 +166,14 @@ const fromLine = () => '<p class="muted mail-from">From ' + E(MAIL().senderName(
 const toList = (v, chosen) => '<h3 class="sub-h">To</h3>' + v.contacts.map(c => '<label class="send-contact" style="margin-left:0"><input type="checkbox"' + (chosen.includes(c.id) ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('');
 function messageDrawer(kind, qid, sid) {
   const p = P(), fq = Q(p, qid), rec = fq.recipients.find(x => x.siteId === sid), v = V(p, sid), first = contact(p, rec.to[0]).name.split(' ')[0];
-  const cdaRem = kind === 'remind' && reqStatus(p, sid).label === 'Waiting for CDA';
+  const cdaRem = kind === 'cdaRemind' || (kind === 'remind' && reqStatus(p, sid).label === 'Waiting for CDA');
   const t = {
+    cdaRemind: null,
     remind: cdaRem ? ['Remind about the CDA', 'Dear ' + first + ',\n\nThis is a reminder that our ' + fq.title + ' comes with a CDA. Once it is signed and uploaded, and we have confirmed it, ' + (heldParts(fq) || 'the questionnaire') + ' will be open to you.' + sign(), 'Send reminder', 'siteCdaReminder']
-      : ['Send reminder', 'Dear ' + first + ',\n\nThis is a reminder that our ' + fq.title + ' is open until ' + dayY(expiry(fq, rec)) + '. You can answer and ask us questions through the link in your invitation.' + sign(), 'Send reminder', 'siteReminder'],
+      : ['Send reminder', 'Dear ' + first + ',\n\nThis is a reminder that our ' + fq.title + ' is due by ' + dayY(expiry(fq, rec)) + '. You can answer and ask us questions through the link in your invitation.' + sign(), 'Send reminder', 'siteReminder'],
     deactivate: ['Deactivate questionnaire', 'Dear ' + first + ',\n\nWe have closed our ' + fq.title + ' for ' + v.name + '. Thank you for your time and interest.' + sign(), 'Deactivate and send', 'siteDeactivated'],
     resend: ['Resend questionnaire', 'Dear ' + first + ',\n\nWe are sending our ' + fq.title + ' to ' + v.name + ' again. The deadline is ' + dayY(resendDeadline(fq, rec)) + '. You can answer and ask us questions through the link below.' + sign(), 'Resend', 'siteResend'],
-  }[kind];
+  }[kind === 'cdaRemind' ? 'remind' : kind];
   drawer(t[0] + ' · ' + E(v.name), (kind === 'deactivate' ? '<p style="font-size:14px">' + E(v.name) + ' will no longer be able to open the questionnaire or the CDA. You can resend it later.</p>' : kind === 'resend' ? '<p style="font-size:14px">The same questionnaire opens again for this site, with a deadline of ' + dayY(resendDeadline(fq, rec)) + '. The CDA status is kept.</p>' : '') +
     toList(v, rec.to) + '<label class="field">Message<textarea rows="9" id="msg-body">' + E(t[1]) + '</textarea></label>' + emailPreviewLink(t[3], ' data-email-site="' + sid + '" data-email-questionnaire="' + qid + '"') + fromLine(), '<button type="button" class="primary" data-send-message="' + kind + '|' + qid + '|' + sid + '">' + t[2] + '</button>');
 }

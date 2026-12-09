@@ -708,3 +708,30 @@ td.code{width:38px;white-space:nowrap}
 
 @media(max-width:900px){.grid3f,.plan-grid.two{grid-template-columns:1fr}.cda-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.cda-steps li::before{display:none}.proj-row{grid-template-columns:1fr}.col-edit{grid-template-columns:1fr 1fr}}
 .wide-q .vq-input,.answer-table td{position:relative}
+
+/* Projection: the time to target sits on the line above its bar. */
+.proj-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
+.proj-line small{color:#536478;font-size:13px}
+/* Assessment: sites as rows, columns in groups that open or shrink. */
+.asm{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.asm th,.asm td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e7ebef;white-space:normal;min-width:130px;max-width:260px}
+.asm thead th{background:#f5f7fa;font-size:12px;font-weight:600;color:#3b4b5e}
+.asm thead th .row-sub{font-weight:400;color:#66768a}
+.asm .gstart{box-shadow:inset 1px 0 0 #d9e0e7}
+.asm th.ghead{padding:6px 8px;border-bottom:1px solid #d9e0e7;background:#eef2f5}
+.asm .corner,.asm tbody th{position:sticky;left:0;z-index:2;min-width:220px;max-width:240px;background:#fff;box-shadow:1px 0 0 #d9e0e7}
+.asm .corner{background:#f5f7fa;vertical-align:bottom;z-index:3}
+.asm tbody th{font-weight:600}
+.asm tbody th .row-sub{font-weight:400}
+.asm tbody th .text-link{display:inline-block;margin-top:4px;font-size:13px!important}
+.asm tbody tr:hover td,.asm tbody tr:hover th,.asm tr.hl td,.asm tr.hl th{background:#f2f8f4}
+.asm td.vcol{background:#f6faf8}
+.asm .cell-note{margin:6px 0 0;font-size:13px}
+.group-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid #c9d3dd;border-radius:6px;background:#fff;padding:4px 10px;font:inherit;font-size:13px;font-weight:650;color:#172638;cursor:pointer;white-space:nowrap}
+.group-toggle small{font-weight:400;color:#66768a}
+.group-toggle[aria-expanded="true"]{background:#14644e;border-color:#14644e;color:#fff}
+.group-toggle[aria-expanded="true"] small{color:#d7ebe2}
+@media(max-width:700px){.asm .corner,.asm tbody th{position:static;min-width:160px}}
+.asm thead th .row-sub,.asm tbody th,.asm tbody th .row-sub,.asm td{text-transform:none;letter-spacing:0}
+.asm thead th .row-sub{font-size:12px;margin-top:2px}
+.asm tbody th .row-sub{font-size:13px;color:#536478}
