@@ -1,0 +1,134 @@
+# TrialAgents Feasibility — scope and interface decisions
+
+Status: draft for review, revision 1 (9 Dec 2026). Built from TrialAgents Outsource (revision 10) and the decisions taken on 9 Dec 2026. Items marked **Proposed** were not discussed yet; say if any should change.
+
+## What it is
+
+A sponsor (or anyone running feasibility for a study) drafts a **feasibility questionnaire (FQ)**, sends it to **sites**, and finds out which sites are best prepared to run a clinical or non-interventional study: how many patients they see against each eligibility criterion, which facilities, equipment and qualifications they have, which variables they capture, what budget they expect and how fast they can start. Products, tabs and workflows follow Outsource; the differences are listed below.
+
+| Outsource | Feasibility |
+| --- | --- |
+| Project = one vendor selection | Project = one feasibility exercise for one study: a pre-screen or a full feasibility. They are **separate projects**, not stages: a full feasibility often comes months after a pre-screen and cannot be planned with it |
+| Scope: deliverables, vendor qualifications, assessment criteria | Scope: the study (design, population, numbered eligibility criteria, counting period, facilities and equipment, site qualifications, variables) plus the same internal assumptions, assessment criteria and notes |
+| Vendor | Site: institution, department, principal investigator, contacts |
+| Request (RFP, RFI) | Questionnaire (FQ), with an optional CDA |
+| Pricing question | Budget question with line items the user defines |
+| Award to one vendor | Selection of several sites, with backups |
+| Onboarding checklist | Material stored on each site: files, notes, log and a checklist |
+| CRO directory | Site and investigator rankings from TrialAgents Intel, through the assistants only |
+
+## Hosting and plans
+
+- Repository `tarous89/trialagents_feasibility`; app at `feasibility.trialagents.com`; Postgres schema `feasibility`; staged into `intel_agent_app` as Outsource is; MCP at `mcp.trialagents.com/feasibility/claude` and `/feasibility/chatgpt`; Claude and ChatGPT plugins from the start.
+- Two plans. There is no third tier.
+
+| Plan | Price | Includes |
+| --- | --- | --- |
+| Free | €0 | Projects, scope, site lists, draft questionnaires, preview as a site, the assistants |
+| Premium | €249 / month | Everything in Free, plus sending questionnaires and CDAs, reminders, site questions and follow-ups, responses, assessment, selection notices, custom views, team members and the team audit log |
+
+**Proposed:** the paid plan is called Premium and includes the team (editors, read-only members, project owners, audit log), since there is no third tier.
+
+## Structure
+
+**Sidebar:** Projects · Overview · Scope · Sites · Questionnaires · Assessment · Settings. As in Outsource, responses have no page of their own: they are managed from Sites.
+
+| Object | Rules |
+| --- | --- |
+| Project | One feasibility exercise. Anyone with edit rights can create and send. **Proposed:** *Copy sites from another project* brings sites, contacts and a final CDA from an earlier project (typically a pre-screen) into a new one; nothing else is linked. |
+| Scope (one per project) | **Shown to sites** (unless held for the CDA, below): study summary; design (interventional or non-interventional; prospective, retrospective or both; phase where relevant); indication and population; target number of patients and planned number of sites; countries; dated milestones; **eligibility criteria**, numbered and marked Inclusion or Exclusion; the **counting period** (per year, per month, or a look-back window with start and end dates for retrospective work); **facilities and equipment**, each Required or Preferred; **site qualifications**, each Required or Preferred; **variables** to capture (non-interventional work), each with an optional definition; owner and contact. **Internal only:** assumptions, **assessment criteria** and notes. |
+| Site | Institution, department, city, country, principal investigator, contacts (coordinator, research office), sources (where a suggestion came from), rank and **segment**: Longlist, Shortlist, Pre-selected, Selected, Backup, On hold, Not selected (**Proposed**). Qualification checks against the scope's facilities and qualifications (Meets, Partly meets, Does not meet, Unknown). A site panel with progress, CDA, checks, contacts, comments, a communication log, **files and a checklist** for material kept after selection (site qualification visit report, budget, contract drafts and so on). |
+| Questionnaire | Overview (built from the scope and contact), optional instructions, an optional **CDA**, then sections of typed questions ([schema](QUESTIONNAIRE_SCHEMA.md)). A project can hold several questionnaires for different sites, but **each site receives one questionnaire per project**. Questionnaires stay open a set number of weeks. **A sent questionnaire is not edited**; later questions go through follow-ups. |
+| Response | One site's answers and files, submitted once. **Comments are always allowed**, on any answer and on any row of an eligibility, grid or budget question, because the sponsor's criteria and assumptions are often not quite right for a site. Site questions before submitting; follow-ups after. |
+| Assessment | Ratings per assessment criterion (Strong, Viable, Weak, Needs clarification) with comments, and an overall verdict, as in Outsource; no weighting. Plus **computed indicators** from the answers (below). Assistants can draft ratings; drafts carry their name. |
+| Selection | Several sites are Selected and some kept as Backup. *Record selection* asks for the rationale and approver, moves the chosen sites, and offers opt-in notices (selected, backup, not selected). Feasibility stops here; material after selection is stored on each site. |
+
+## The CDA
+
+A CDA is a document attached to a questionnaire. It is optional and can be added to any questionnaire in any project. Uploading and downloading only *help*: **the user always has the final say** that a CDA is fully signed.
+
+### Statuses (one per site)
+
+| Status | Set by |
+| --- | --- |
+| Sent | Automatically, when the questionnaire goes to the site |
+| Downloaded | Automatically, when a site contact downloads the CDA |
+| Returned | Automatically, when the site uploads a signed copy, or when the user uploads one they received another way |
+| **Final** | **Only a person on the sponsor's team**, at any time, with or without a document. Undo returns it to the status the records show |
+
+Assistants can read the status and remind sites, but cannot mark a CDA Final. Every change is in the log, with who and when.
+
+### What waits for the CDA
+
+The questionnaire editor has a **CDA** tab with the CDA file(s) and one setting, *What the site sees before the CDA is final*. The site always sees the invitation, the questionnaire title, the instructions and the CDA itself. The rest is shown as three rows, each with a switch **Wait for CDA**:
+
+| Part | What it covers |
+| --- | --- |
+| Study overview | The scope shown to sites: summary, design, criteria, facilities, variables, milestones |
+| Documents | The questionnaire's attachments. Each document also has its own lock, so a lay summary can be open while the protocol waits |
+| Questions | The sections and questions. The site can read nothing in them, and cannot answer or submit |
+
+Four presets set the switches in one click: **In parallel** (nothing waits), **Documents wait**, **Questions wait**, **Everything waits**. On the site page, anything waiting shows as a locked card, *Available once the CDA is final*, under a CDA panel with *Download CDA* and *Upload signed CDA*.
+
+When the user marks a CDA Final and something was waiting, the site is emailed that the questionnaire is now fully open. **Proposed:** when the questions wait, the open period (weeks) starts when the CDA becomes final, not when the questionnaire was sent.
+
+## Questionnaire content
+
+The schema adds three question types to Outsource's (short and long text, number, scale, date, single and multiple choice, yes/no, file); `pricing` is replaced by `budget`. Details are in [QUESTIONNAIRE_SCHEMA.md](QUESTIONNAIRE_SCHEMA.md).
+
+| Type | What the site fills in |
+| --- | --- |
+| `eligibility` | A number of patients for each eligibility criterion in the scope, for the counting period, with a comment on any row. The user chooses **per criterion** (each criterion counted on its own) or **funnel** (each row counts patients meeting that criterion and every one above it), and may add rows such as *Patients seen with the condition* and *Patients meeting all criteria* |
+| `grid` | Rows against columns the user defines, each column a choice, yes/no, number, percentage or text, with a comment on any row. Rows can come from the scope's facilities and equipment or its variables. Used for equipment, variable capture, staffing, competing studies and anything else |
+| `budget` | Line items the user defines, each with a basis (one-off, per patient, per visit, per procedure, per month or other), such as start-up fee, fixed costs, per-patient cost and optional or additional procedures. The site enters amounts and, if allowed, adds lines of its own |
+
+Feasibility designs vary a lot, so nothing is fixed: the user (or an assistant) builds every section and question, and the counting period, columns and budget lines are theirs to set. Sites can always comment where the design does not fit them.
+
+**Patient data:** sites enter aggregate counts only. The site page says so above every eligibility and grid question, and the app never asks for patient-level records.
+
+## Assessment
+
+The Assessment table (Table / Custom views toggle, filters, *Edit assessment* per site) keeps Outsource's rows (completion, criteria, overall verdict) and adds **computed indicators**, taken from questions marked with a `metric`:
+
+- eligible patients for the counting period (the eligibility question's final row);
+- realistic enrolment per month (`enrolment_rate`);
+- expected screen failure (`screen_failure`);
+- weeks to activation (`startup_weeks`);
+- required facilities and qualifications met (from grids built on the scope, and from qualification checks);
+- budget: one-off total and per-patient total.
+
+Above the table: projected patients from Selected sites (and with Backup sites) against the target number, and the projected enrolment period at the sites' combined monthly rate. These are calculated, never written by an assistant. There is no weighting.
+
+## Finding sites
+
+In the app, sites are added by hand. Assistants can suggest sites from three sources and add the ones the user approves, each with its sources:
+
+1. TrialAgents Intel site and investigator rankings (EU/EEA trials in CTIS) for interventional work in the EU/EEA, through `read_feasibility` `directory`;
+2. web search, for other regions and for non-interventional work;
+3. the user's own lists. The assistant reads a pasted list or an uploaded CSV or Excel file; **the app itself parses no files**.
+
+Assistants do not research named people to find contacts.
+
+## Templates
+
+Templates are for assistants only: the app shows no template picker, and a new project starts blank. The assistants' catalogue starts with: full feasibility for interventional Phase 2/3; early phase; pre-screen (short, usually in parallel with the CDA); retrospective chart review (non-interventional); prospective registry or non-interventional study. **Proposed:** every new workspace also gets one fictional example project, as in Outsource, that never emails anyone.
+
+## Emails
+
+The same sender, layout and outbox as Outsource, from `feasibility@trialagents.com`. Every template, when it is sent and to whom is in [NOTIFICATIONS.md](NOTIFICATIONS.md). New against Outsource: the CDA reminder, the optional *CDA final* email, the colleague invitation, the *Backup site* notice and the team's *Signed CDA returned* notification.
+
+## Assistants (Claude and ChatGPT)
+
+As in Outsource: `open_feasibility` and `read_feasibility` read, `edit_feasibility_project` makes every change that emails nobody, and `send_feasibility_email` emails sites, each send approved by the user. `read_feasibility` adds `directory` (Intel rankings) and `templates`. Assistants cannot mark a CDA Final and cannot record a selection without the user asking for it.
+
+## Design rules
+
+Outsource's design rules apply unchanged (bold only for item names, one name-and-date label, small-capital green labels, one colour and icon per event kind, visible actions, no sidebar counters, a tinted frame for internal-only scope). New event kinds: CDA (brown) and colleague added (grey).
+
+## Open for discussion
+
+1. Segments: Longlist, Shortlist, Pre-selected, Selected, Backup, On hold, Not selected?
+2. Should the open period start when the CDA becomes final, when the questions wait for it?
+3. *Copy sites from another project*, bringing a final CDA along?
+4. The example project in each new workspace?
+5. Later: a workspace-wide register of institutions, so master CDAs and site history carry across projects.
