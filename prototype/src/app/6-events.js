@@ -30,11 +30,12 @@ document.addEventListener('click', e => {
   if (d.newProject != null) return newProjectDrawer();
   if (d.createProject != null) {
     const copy = $('[name=np-sites]:checked').value === 'copy', from = copy ? D.projects.find(x => x.id === $('#np-from').value) : null, id = 'p' + Date.now() % 100000;
-    const sites = from ? from.sites.map(v => ({...structuredClone(v), segment: 'Longlist', fit: {}, comments: [], log: [{date: D.today, kind: 'Note', text: 'Copied from ' + from.name, by: D.user.name}], files: [], checklist: [], copiedFrom: from.id})) : [];
+    const carried = v => { const r = from.questionnaires.flatMap(q => q.recipients).find(x => x.siteId === v.id && x.cda?.final); return r ? {project: from.name, date: r.cda.final.date, by: r.cda.final.by, file: r.cda.returned?.file || null} : undefined; };
+    const sites = from ? from.sites.map(v => ({...structuredClone(v), segment: 'Longlist', cdaCarried: carried(v) || v.cdaCarried, fit: {}, comments: [], log: [{date: D.today, kind: 'Note', text: 'Copied from ' + from.name, by: D.user.name}], files: [], checklist: [], copiedFrom: from.id})) : [];
     D.projects.unshift({id, created: D.today, name: $('#np-name').value.trim() || 'Untitled feasibility', description: $('#np-desc').value, owner: $('#np-owner').value || D.user.name, status: 'Scoping',
       scope: {summary: '', design: {type: 'Interventional', collection: 'Prospective'}, period: {kind: 'year'}, milestones: [], eligibility: [], facilities: [], qualifications: [], variables: [], assumptions: '', criteria: [], notes: []},
       sites, questionnaires: [], responses: [], assessments: {}, verdicts: {}, views: []});
-    closeDrawer(); notify('Project created' + (sites.length ? ' with ' + plural(sites.length, 'site') : '')); return go({projectId: id, view: 'scope'});
+    const nc = sites.filter(v => v.cdaCarried).length; closeDrawer(); notify('Project created' + (sites.length ? ' with ' + plural(sites.length, 'site') + (nc ? ', ' + nc + ' with a final CDA' : '') : '')); return go({projectId: id, view: 'scope'});
   }
   if (d.editScope != null) return scopeDrawer();
   if (d.rowAdd) { $('[data-rows="' + d.rowAdd + '"]').insertAdjacentHTML('beforeend', rowInput(d.rowAdd, '', LEVELS[d.rowAdd]?.[0])); $('[data-rows="' + d.rowAdd + '"] .row-input:last-child input').focus(); return; }
@@ -79,7 +80,9 @@ document.addEventListener('click', e => {
     const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), weeks = +$('[data-send-weeks]').value;
     let fq = Q(p, d.confirmSend);
     if (d.confirmSend === 'draft') { fq = {...structuredClone(S.draft), id: 'r' + (p.questionnaires.length + 1) + Date.now() % 1000, created: D.today, recipients: []}; p.questionnaires.push(fq); }
-    const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...(fq.cda ? {cda: {}} : {})}));
+    const carry = !!$('[data-send-carry]')?.checked;
+    const cdaFor = v => !fq.cda ? {} : carry && v.cdaCarried ? {cda: {final: {date: D.today, by: D.user.name, note: 'Final CDA carried over from ' + v.cdaCarried.project}, carried: v.cdaCarried}} : {cda: {}};
+    const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...cdaFor(V(p, id))}));
     fq.weeks = weeks; fq.recipients.push(...recs);
     if (p.status === 'Scoping') p.status = 'Collecting';
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
@@ -150,7 +153,7 @@ document.addEventListener('click', e => {
   if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.selection.notices[d.sendNotice]?.[0] || V(p, d.sendNotice).segment, true);
   if (d.confirmOutcome) {
     const [sid, seg, only] = d.confirmOutcome.split('|'), v = V(p, sid), mail = $('[data-outcome-email]').checked;
-    if (mail && !canSend()) return planGate('Selection notices are sent from Premium. You can still change the segment without emailing.');
+    if (mail && !canSend()) return planGate('Selection notices are sent from Premium. You can still change the stage without emailing.');
     if (only) { p.selection.notices[sid] = [seg, D.today]; log(v, 'Sent', seg + ' notice emailed'); closeDrawer(); notify(seg + ' notice sent to ' + v.name); return render(); }
     v.segment = seg; if (p.selection && recipientOf(p, sid)) p.selection.notices[sid] = [seg, mail ? D.today : ''];
     log(v, 'Selection', 'Marked ' + seg + (mail ? '; notice emailed' : ''));
@@ -182,8 +185,8 @@ document.addEventListener('change', e => {
   if (d.sf && t.tagName === 'SELECT') { S.sf[d.sf] = t.value; return render(); }
   if (d.segment) {
     const v = V(p, d.segment), target = t.value;
-    if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = v.segment; return outcomeDrawer(v.id, target); }
-    v.segment = target; notify('Segment updated'); render(); if ($('#drawer').open) siteDrawer(d.segment); return;
+    if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = STAGE_DECISION.includes(v.segment) ? v.segment : '__auto'; return outcomeDrawer(v.id, target); }
+    if (target === '__auto') { v.segment = 'Shortlist'; notify('Stage now follows the questionnaire'); } else { v.segment = target; notify('Stage updated'); } render(); if ($('#drawer').open) siteDrawer(d.segment); return;
   }
   if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if ([...p.scope.facilities, ...p.scope.qualifications].every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return siteDrawer(o); }

@@ -254,6 +254,7 @@ window.FEASIBILITY_FIXTURE = {
       ],
       questionnaires: [
         {id: 'r21', title: 'Pre-screen questionnaire', weeks: 4, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
+          cda: {files: [{name: 'Example Bio CDA for feasibility.docx', size: '52 KB'}], hold: {overview: false, documents: false, questions: false}},
           sections: [
             {id: 's1', name: 'Population', questions: [{id: 'm1', type: 'eligibility', text: 'Patients meeting each criterion in the look-back period', mode: 'per_criterion', final_row: 'Patients meeting all criteria', required: true}]},
             {id: 's2', name: 'Data', questions: [{id: 'm2', type: 'grid', text: 'How are these variables recorded?', rows_from: 'variables', columns: [{id: 'rec', text: 'Recorded routinely', type: 'yes_no'}, {id: 'src', text: 'Where', type: 'choice', options: ['Structured EHR', 'Free text', 'Paper', 'Registry', 'Lab system']}, {id: 'pct', text: 'Completeness', type: 'percent'}, {id: 'cod', text: 'Coding', type: 'text', required: false}], required: true}]},
@@ -263,8 +264,10 @@ window.FEASIBILITY_FIXTURE = {
             ]},
           ],
           recipients: [
-            {siteId: 's21', to: ['c21'], sent: '2026-08-03', opened: '2026-08-03'}, {siteId: 's22', to: ['c22'], sent: '2026-08-03', opened: '2026-08-04'},
-            {siteId: 's23', to: ['c23'], sent: '2026-08-03', opened: '2026-08-05'}, {siteId: 's24', to: ['c24'], sent: '2026-08-03', opened: '2026-08-06'},
+            {siteId: 's21', to: ['c21'], sent: '2026-08-03', opened: '2026-08-03', cda: {downloaded: '2026-08-03', returned: {date: '2026-08-10', by: 'Marta Ibáñez', side: 'site', file: {name: 'CDA Example Bio Costa Norte firmado.pdf', size: '1.1 MB'}}, final: {date: '2026-08-11', by: 'Priya Example', note: ''}}},
+            {siteId: 's22', to: ['c22'], sent: '2026-08-03', opened: '2026-08-04', cda: {downloaded: '2026-08-04', returned: {date: '2026-08-12', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA Example Bio San Lorenzo firmato.pdf', size: '1.3 MB'}}, final: {date: '2026-08-12', by: 'Priya Example', note: ''}}},
+            {siteId: 's23', to: ['c23'], sent: '2026-08-03', opened: '2026-08-05', cda: {downloaded: '2026-08-05', returned: {date: '2026-08-19', by: 'Inês Carvalho', side: 'site', file: {name: 'CDA Example Bio Tejo assinado.pdf', size: '0.9 MB'}}, final: {date: '2026-08-20', by: 'Priya Example', note: ''}}},
+            {siteId: 's24', to: ['c24'], sent: '2026-08-03', opened: '2026-08-06', cda: {downloaded: '2026-08-06', returned: {date: '2026-08-27', by: 'Andrés Soler', side: 'site', file: {name: 'CDA Example Bio Turia firmado.pdf', size: '1.0 MB'}}}},
           ]},
       ],
       responses: [

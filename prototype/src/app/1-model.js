@@ -43,10 +43,13 @@ const I = {
 const KIND = {questionnaire: ['#3354ac', 'questionnaires'], response: ['#14644e', 'responses'], question: ['#8538a4', 'question'], followup: ['#cd6835', 'followup'],
   assessment: ['#1f7a8c', 'assessment'], qualification: ['#5f7d2a', 'shield'], decline: ['#c8553f', 'decline'], note: ['#536478', 'note'], cda: ['#8a5a2b', 'sign'],
   colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites']};
-const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
+const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'FQ sent': '#5b7bd0', 'CDA pending': '#8a5a2b', 'FQ received': '#1f7a8c', Declined: '#b0695a', 'No response': '#8b97a3',
+  'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
 const A = window.FEASIBILITY_MARKS || {ChatGPT: '', Claude: ''};
 const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['sites', 'Sites'], ['questionnaires', 'Questionnaires'], ['assessment', 'Assessment']];
-const SEGMENTS = ['Longlist', 'Shortlist', 'Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
+// Stages. The team sets the stages before sending and the decisions; the ones in between follow the records.
+const STAGE_BEFORE = ['Longlist', 'Shortlist'], STAGE_AUTO = ['FQ sent', 'CDA pending', 'FQ received', 'Declined', 'No response'], STAGE_DECISION = ['Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
+const SEGMENTS = [...STAGE_BEFORE, ...STAGE_AUTO, ...STAGE_DECISION];
 const RATINGS = ['Strong', 'Viable', 'Weak', 'Needs clarification'];
 const FIT = ['Meets', 'Partly meets', 'Does not meet', 'Unknown'];
 const TYPE_NAMES = {short_text: 'Short text', long_text: 'Long text', number: 'Number', scale: 'Scale', date: 'Date', single_choice: 'Choose one', multi_choice: 'Choose several', yes_no: 'Yes / No', file: 'File upload', eligibility: 'Patients per criterion', grid: 'Grid', budget: 'Budget'};
@@ -119,6 +122,16 @@ function reqStatus(p, sid) {
   if (resp) return {label: 'In progress', cls: 'info', date: resp.started, fq, rec};
   if (rec.opened) return {label: 'Opened', cls: 'info', date: rec.opened, fq, rec};
   return {label: 'Sent', cls: 'info', date: rec.sent, fq, rec};
+}
+// A decision the team made wins; otherwise the questionnaire's records set the stage once one is sent.
+function stageOf(p, v) {
+  if (STAGE_DECISION.includes(v.segment)) return v.segment;
+  const x = recipientOf(p, v.id); if (!x) return v.segment;
+  const s = reqStatus(p, v.id);
+  if (s.label === 'Response received') return 'FQ received';
+  if (s.label === 'Site declined') return 'Declined';
+  if (s.label === 'Expired' || s.label === 'Deactivated') return 'No response';
+  return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';
 }
 const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA'].includes(s.label);
 const crits = p => p.scope.criteria;

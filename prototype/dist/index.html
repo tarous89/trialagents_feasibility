@@ -1536,6 +1536,7 @@ window.FEASIBILITY_FIXTURE = {
       ],
       questionnaires: [
         {id: 'r21', title: 'Pre-screen questionnaire', weeks: 4, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
+          cda: {files: [{name: 'Example Bio CDA for feasibility.docx', size: '52 KB'}], hold: {overview: false, documents: false, questions: false}},
           sections: [
             {id: 's1', name: 'Population', questions: [{id: 'm1', type: 'eligibility', text: 'Patients meeting each criterion in the look-back period', mode: 'per_criterion', final_row: 'Patients meeting all criteria', required: true}]},
             {id: 's2', name: 'Data', questions: [{id: 'm2', type: 'grid', text: 'How are these variables recorded?', rows_from: 'variables', columns: [{id: 'rec', text: 'Recorded routinely', type: 'yes_no'}, {id: 'src', text: 'Where', type: 'choice', options: ['Structured EHR', 'Free text', 'Paper', 'Registry', 'Lab system']}, {id: 'pct', text: 'Completeness', type: 'percent'}, {id: 'cod', text: 'Coding', type: 'text', required: false}], required: true}]},
@@ -1545,8 +1546,10 @@ window.FEASIBILITY_FIXTURE = {
             ]},
           ],
           recipients: [
-            {siteId: 's21', to: ['c21'], sent: '2026-08-03', opened: '2026-08-03'}, {siteId: 's22', to: ['c22'], sent: '2026-08-03', opened: '2026-08-04'},
-            {siteId: 's23', to: ['c23'], sent: '2026-08-03', opened: '2026-08-05'}, {siteId: 's24', to: ['c24'], sent: '2026-08-03', opened: '2026-08-06'},
+            {siteId: 's21', to: ['c21'], sent: '2026-08-03', opened: '2026-08-03', cda: {downloaded: '2026-08-03', returned: {date: '2026-08-10', by: 'Marta Ibáñez', side: 'site', file: {name: 'CDA Example Bio Costa Norte firmado.pdf', size: '1.1 MB'}}, final: {date: '2026-08-11', by: 'Priya Example', note: ''}}},
+            {siteId: 's22', to: ['c22'], sent: '2026-08-03', opened: '2026-08-04', cda: {downloaded: '2026-08-04', returned: {date: '2026-08-12', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA Example Bio San Lorenzo firmato.pdf', size: '1.3 MB'}}, final: {date: '2026-08-12', by: 'Priya Example', note: ''}}},
+            {siteId: 's23', to: ['c23'], sent: '2026-08-03', opened: '2026-08-05', cda: {downloaded: '2026-08-05', returned: {date: '2026-08-19', by: 'Inês Carvalho', side: 'site', file: {name: 'CDA Example Bio Tejo assinado.pdf', size: '0.9 MB'}}, final: {date: '2026-08-20', by: 'Priya Example', note: ''}}},
+            {siteId: 's24', to: ['c24'], sent: '2026-08-03', opened: '2026-08-06', cda: {downloaded: '2026-08-06', returned: {date: '2026-08-27', by: 'Andrés Soler', side: 'site', file: {name: 'CDA Example Bio Turia firmado.pdf', size: '1.0 MB'}}}},
           ]},
       ],
       responses: [
@@ -1723,10 +1726,13 @@ const I = {
 const KIND = {questionnaire: ['#3354ac', 'questionnaires'], response: ['#14644e', 'responses'], question: ['#8538a4', 'question'], followup: ['#cd6835', 'followup'],
   assessment: ['#1f7a8c', 'assessment'], qualification: ['#5f7d2a', 'shield'], decline: ['#c8553f', 'decline'], note: ['#536478', 'note'], cda: ['#8a5a2b', 'sign'],
   colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites']};
-const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
+const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'FQ sent': '#5b7bd0', 'CDA pending': '#8a5a2b', 'FQ received': '#1f7a8c', Declined: '#b0695a', 'No response': '#8b97a3',
+  'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
 const A = window.FEASIBILITY_MARKS || {ChatGPT: '', Claude: ''};
 const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['sites', 'Sites'], ['questionnaires', 'Questionnaires'], ['assessment', 'Assessment']];
-const SEGMENTS = ['Longlist', 'Shortlist', 'Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
+// Stages. The team sets the stages before sending and the decisions; the ones in between follow the records.
+const STAGE_BEFORE = ['Longlist', 'Shortlist'], STAGE_AUTO = ['FQ sent', 'CDA pending', 'FQ received', 'Declined', 'No response'], STAGE_DECISION = ['Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
+const SEGMENTS = [...STAGE_BEFORE, ...STAGE_AUTO, ...STAGE_DECISION];
 const RATINGS = ['Strong', 'Viable', 'Weak', 'Needs clarification'];
 const FIT = ['Meets', 'Partly meets', 'Does not meet', 'Unknown'];
 const TYPE_NAMES = {short_text: 'Short text', long_text: 'Long text', number: 'Number', scale: 'Scale', date: 'Date', single_choice: 'Choose one', multi_choice: 'Choose several', yes_no: 'Yes / No', file: 'File upload', eligibility: 'Patients per criterion', grid: 'Grid', budget: 'Budget'};
@@ -1799,6 +1805,16 @@ function reqStatus(p, sid) {
   if (resp) return {label: 'In progress', cls: 'info', date: resp.started, fq, rec};
   if (rec.opened) return {label: 'Opened', cls: 'info', date: rec.opened, fq, rec};
   return {label: 'Sent', cls: 'info', date: rec.sent, fq, rec};
+}
+// A decision the team made wins; otherwise the questionnaire's records set the stage once one is sent.
+function stageOf(p, v) {
+  if (STAGE_DECISION.includes(v.segment)) return v.segment;
+  const x = recipientOf(p, v.id); if (!x) return v.segment;
+  const s = reqStatus(p, v.id);
+  if (s.label === 'Response received') return 'FQ received';
+  if (s.label === 'Site declined') return 'Declined';
+  if (s.label === 'Expired' || s.label === 'Deactivated') return 'No response';
+  return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';
 }
 const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA'].includes(s.label);
 const crits = p => p.scope.criteria;
@@ -1956,7 +1972,15 @@ const fileChips = (files, locked) => (files || []).length ? '<div class="files">
 const stack = (parts, titleText) => '<span class="stack" title="' + E(titleText) + '">' + parts.filter(([n]) => n).map(([n, c]) => '<i class="' + c + '" style="flex:' + n + '"></i>').join('') + '</span>';
 const kindIcon = (k, cls) => '<span class="kind' + (cls ? ' ' + cls : '') + '" style="--k:' + KIND[k][0] + '">' + icon(I[KIND[k][1]], 1.9) + '</span>';
 const segDot = sg => '<i class="seg-dot" style="--s:' + SEG_COLOR[sg] + '"></i>';
-const segSelect = (v, attr) => '<select class="stage-select seg" style="--s:' + SEG_COLOR[v.segment] + '" ' + attr + '="' + v.id + '" aria-label="Segment for ' + E(v.name) + '">' + SEGMENTS.map(sg => '<option' + (v.segment === sg ? ' selected' : '') + '>' + sg + '</option>').join('') + '</select>';
+// Stage picker: Longlist and Shortlist until a questionnaire is sent, the automatic stage (choosing it clears a decision), and the decisions.
+function segSelect(p, v, attr) {
+  const st = stageOf(p, v), sent = !!recipientOf(p, v.id), o = (val, label, on, dis) => '<option value="' + E(val) + '"' + (on ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + E(label) + '</option>';
+  const auto = sent ? stageOf(p, {...v, segment: ''}) : '';
+  return '<select class="stage-select seg" style="--s:' + SEG_COLOR[st] + '" ' + attr + '="' + v.id + '" aria-label="Stage for ' + E(v.name) + '">' +
+    '<optgroup label="Before sending">' + STAGE_BEFORE.map(sg => o(sg, sg, st === sg, sent)).join('') + '</optgroup>' +
+    '<optgroup label="Follows the questionnaire">' + STAGE_AUTO.map(sg => o(sg === auto ? '__auto' : sg, sg, st === sg, sg !== auto)).join('') + '</optgroup>' +
+    '<optgroup label="Decision">' + STAGE_DECISION.map(sg => o(sg, sg, st === sg, false)).join('') + '</optgroup></select>';
+}
 const meter = (pct, color) => '<span class="meter"><i style="width:' + Math.min(100, Math.round(pct)) + '%' + (color ? ';background:' + color : '') + '"></i></span>';
 function notify(msg) { const n = $('#notice'); n.textContent = msg; clearTimeout(notify.t); notify.t = setTimeout(() => n.textContent = '', 2800); }
 const assistantButton = (name, verb, kind) => '<button type="button" class="assistant-link" data-handoff="' + name + '" data-kind="' + E(kind || '') + '">' + (A[name] || '') + '<span>' + E(verb) + ' ' + name + '</span></button>';
@@ -2002,9 +2026,10 @@ function latestCell(p, v) {
   const e = siteEvents(p, v.id)[0];
   return e ? '<span class="latest">' + kindIcon(e[1], 'sm') + '<span>' + E(e[2]) + '<span class="meta-line">' + meta(e[3], e[0]) + '</span></span></span>' : '<small class="muted">Nothing yet</small>';
 }
+const carriedLine = c => 'From ' + E(c.project) + ' · final ' + day(c.date);
 function cdaCell(p, v) {
   const x = recipientOf(p, v.id);
-  if (!x) return '<small class="muted">—</small>';
+  if (!x) return v.cdaCarried ? '<span class="cell-line wrap">' + tag('Final elsewhere', 'good') + '</span><small class="row-sub">' + carriedLine(v.cdaCarried) + '</small>' : '<small class="muted">—</small>';
   const st = cdaStatus(x.fq, x.rec), c = x.rec.cda || {};
   if (!st) return '<small class="muted">No CDA</small>';
   const sub = st === 'Final' ? day(c.final.date) + ' · ' + E(c.final.by) + (c.final.note ? ' · ' + E(c.final.note) : c.returned ? '' : ' · no document') : st === 'Returned' ? day(c.returned.date) + ' · ' + E(c.returned.by) : st === 'Downloaded' ? day(c.downloaded) : 'Sent ' + day(x.rec.sent);
@@ -2101,10 +2126,10 @@ function renderOverview(p) {
     ...open.filter(([v, s]) => !respOf(p, v.id)?.submitted && cdaStatus(s.fq, s.rec) !== 'Returned').map(([v, s]) => s.label === 'Waiting for CDA'
       ? ['cda', s.rec.cda?.downloaded || s.rec.sent, v.id, 'CDA not returned', 'Sent ' + day(s.rec.sent) + (s.rec.cda?.downloaded ? ' · downloaded ' + day(s.rec.cda.downloaded) : ' · not downloaded'), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]
       : ['questionnaire', s.date, v.id, 'No response yet', s.fq.title + ' · ' + s.label.toLowerCase() + ' · closes ' + day(expiry(s.fq, s.rec)), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]),
-    ...statuses.filter(([v, s]) => !s.fq && ['Shortlist', 'Pre-selected'].includes(v.segment) && !p.selection).map(([v]) => ['questionnaire', '', v.id, 'No questionnaire sent', 'In the ' + v.segment.toLowerCase(), link('Send questionnaire', 'data-send-site="' + v.id + '"')]),
+    ...statuses.filter(([v, s]) => !s.fq && ['Shortlist', 'Pre-selected'].includes(v.segment) && !p.selection).map(([v]) => ['questionnaire', '', v.id, 'No questionnaire sent', 'Stage: ' + v.segment, link('Send questionnaire', 'data-send-site="' + v.id + '"')]),
   ];
   const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + siteName(p, vid) + ' <span class="muted">·</span> ' + E(w) + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
-  const segs = SEGMENTS.map(sg => [sg, p.sites.filter(v => v.segment === sg)]).filter(([, vs]) => vs.length);
+  const segs = SEGMENTS.map(sg => [sg, p.sites.filter(v => stageOf(p, v) === sg)]).filter(([, vs]) => vs.length);
   const segPanel = segs.length ? '<div class="pad" style="padding-top:0"><span class="seg-bar">' + segs.map(([sg, vs]) => '<i style="flex:' + vs.length + ';background:' + SEG_COLOR[sg] + '" title="' + sg + ': ' + vs.length + '"></i>').join('') + '</span>' +
     segs.map(([sg, vs]) => '<div class="seg-row">' + segDot(sg) + '<span class="seg-name">' + E(sg) + '</span><span class="seg-n">' + vs.length + '</span><span class="seg-sites">' + vs.map(v => siteName(p, v.id)).join(', ') + '</span></div>').join('') + '</div>' : '<p class="pad">No sites yet.</p>';
   const fqPanel = p.questionnaires.length ? p.questionnaires.map(fq => '<div class="req-row"><div class="req-row-head"><button class="item-link" data-open-questionnaire="' + fq.id + '">' + E(fq.title) + '</button><small class="muted">' + (fq.recipients.length ? submitted(p, fq.id).length + ' of ' + fq.recipients.length + ' received' : 'Draft') + '</small></div>' + (fq.recipients.length ? fqBar(p, fq) : '') + statChips(p, fq) + '</div>').join('') : '<p class="pad">No questionnaires yet.</p>';
@@ -2114,7 +2139,7 @@ function renderOverview(p) {
     (p.selection ? selectionPanel(p) : '') + kpis +
     '<div class="split"><div>' + panel('Needs your attention' + (attention.length ? ' <span class="count">' + attention.length + '</span>' : ''), attention.length ? '<div class="feed">' + attRows + '</div>' : '<p class="pad">Nothing needs your attention.</p>') +
     panel('Recent activity', ev ? '<div class="feed">' + ev + '</div>' : '<p class="pad">No activity yet.</p>') + '<p class="muted small-note">Everything on this page is calculated from what happens in the project: questionnaires, CDAs, responses, questions, ratings and notes.</p></div><div>' +
-    panel('Projection', projectionPanel(p)) + panel('Sites by segment', segPanel) + panel('Questionnaires', '<div class="pad" style="padding-top:0">' + fqPanel + '</div>') + panel('Timeline', '<div class="pad" style="padding-top:0">' + msPanel + '</div>') + '</div></div>';
+    panel('Projection', projectionPanel(p)) + panel('Sites by stage', segPanel) + panel('Questionnaires', '<div class="pad" style="padding-top:0">' + fqPanel + '</div>') + panel('Timeline', '<div class="pad" style="padding-top:0">' + msPanel + '</div>') + '</div></div>';
 }
 
 /* ---------- Scope ---------- */
@@ -2144,15 +2169,15 @@ function renderSites(p) {
   const head = title('Sites', '<button class="primary" data-add-site>＋ Add site</button>');
   if (!p.sites.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add sites yourself, or ask an assistant: it can rank sites and investigators with TrialAgents Intel (EU/EEA trials), search the web, or read your own list or spreadsheet. Each check it makes cites a source; gaps stay Unknown.</p></div><div class="example-actions"><button class="primary" data-add-site>Add site</button></div>' + assistants('Find sites with', 'sites') + '</section>';
   const f = S.sf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-sf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
-  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-sf="q" placeholder="Search sites" value="' + E(f.q) + '"></label>' + opt('segment', 'Segment', SEGMENTS) + opt('cda', 'CDA', ['Sent', 'Downloaded', 'Returned', 'Final', 'No CDA']) + opt('fq', 'Questionnaire', ['No questionnaire', 'Waiting for CDA', 'Sent', 'Opened', 'In progress', 'Response received', 'Site declined', 'Expired', 'Deactivated']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-sf-reset>Reset</button></div></div>';
+  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-sf="q" placeholder="Search sites" value="' + E(f.q) + '"></label>' + opt('segment', 'Stage', SEGMENTS.filter(sg => p.sites.some(v => stageOf(p, v) === sg))) + opt('cda', 'CDA', ['Sent', 'Downloaded', 'Returned', 'Final', 'No CDA']) + opt('fq', 'Questionnaire', ['No questionnaire', 'Waiting for CDA', 'Sent', 'Opened', 'In progress', 'Response received', 'Site declined', 'Expired', 'Deactivated']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-sf-reset>Reset</button></div></div>';
   const match = v => {
     const s = reqStatus(p, v.id), a = assessSummary(p, respOf(p, v.id)), cda = s.fq ? cdaStatus(s.fq, s.rec) || 'No CDA' : '';
-    return (!f.q || (v.name + ' ' + v.loc + ' ' + v.pi).toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || v.segment === f.segment) && (!f.cda || cda === f.cda) && (!f.fq || s.label === f.fq) && (!f.assessment || a?.state === f.assessment);
+    return (!f.q || (v.name + ' ' + v.loc + ' ' + v.pi).toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || stageOf(p, v) === f.segment) && (!f.cda || cda === f.cda) && (!f.fq || s.label === f.fq) && (!f.assessment || a?.state === f.assessment);
   };
   const cols = 'grid-template-columns: 48px 240px 150px 240px 220px 170px 200px 230px 210px 190px 250px;';
   const rows = p.sites.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', siteName(p, v.id) + '<small class="row-sub">' + E(v.loc) + ' · ' + E(v.pi) + '</small>' + (v.suggested ? '<small class="row-sub"><span class="tag ai">Suggested by ' + E(v.suggested.by) + '</span></small>' : ''),
-    segSelect(v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), estimateCell(p, v), assessCell(p, v)]));
-  return head + filters + list(cols, ['Rank', 'Site', 'Segment', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Estimate', 'Assessment'], rows, 2200, 'site-table') +
+    segSelect(p, v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), estimateCell(p, v), assessCell(p, v)]));
+  return head + filters + list(cols, ['Rank', 'Site', 'Stage', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Estimate', 'Assessment'], rows, 2200, 'site-table') +
     '<p class="muted small-note">Scroll sideways for CDA, requirements, questionnaire, response, estimate and assessment; rank and site stay in view. Requirements are the scope’s facilities and site qualifications.</p>';
 }
 function cdaSteps(fq, rec) {
@@ -2162,10 +2187,11 @@ function cdaSteps(fq, rec) {
 }
 function cdaSection(p, v) {
   const x = recipientOf(p, v.id);
-  if (!x) return '<p class="muted" style="font-size:14px">No questionnaire sent yet. A CDA travels with a questionnaire.</p>';
+  const carried = v.cdaCarried ? '<div class="banner good"><span>' + i15(I.check) + ' <strong>Final CDA from ' + E(v.cdaCarried.project) + '</strong>, marked final ' + dayY(v.cdaCarried.date) + ' by ' + E(v.cdaCarried.by) + '.' + (x ? '' : ' When you send a questionnaire with a CDA, you can start this site’s CDA as final.') + '</span>' + (v.cdaCarried.file ? fileChips([v.cdaCarried.file]) : '') + '</div>' : '';
+  if (!x) return carried || '<p class="muted" style="font-size:14px">No questionnaire sent yet. A CDA travels with a questionnaire.</p>';
   if (!x.fq.cda) return '<p class="muted" style="font-size:14px">' + E(x.fq.title) + ' has no CDA.</p>';
   const c = x.rec.cda || {}, st = cdaStatus(x.fq, x.rec);
-  return cdaSteps(x.fq, x.rec) + '<p class="muted" style="font-size:13px;margin:8px 0">' + E(holdText(x.fq)) + '. Downloading and uploading update the status; you decide when it is final.</p>' +
+  return (x.rec.cda?.carried ? '' : carried) + cdaSteps(x.fq, x.rec) + '<p class="muted" style="font-size:13px;margin:8px 0">' + E(holdText(x.fq)) + '. Downloading and uploading update the status; you decide when it is final.</p>' +
     (c.returned?.file ? fileChips([c.returned.file]) : '') + (c.final?.note ? '<p style="font-size:14px;margin:6px 0">' + i15(I.note) + ' ' + E(c.final.note) + '</p>' : '') +
     '<div class="inline-add cda-actions">' + (st === 'Final' ? '<button type="button" data-cda-undo="' + v.id + '">Undo final</button>' : '<button type="button" class="primary" data-cda-final="' + v.id + '">Mark final</button>') +
     '<label class="file-btn">' + i15(I.upload) + ' Upload a signed copy<input type="file" hidden data-cda-upload="' + v.id + '"></label></div><small class="muted">Only a person on your team can mark a CDA final; assistants cannot.</small>';
@@ -2185,7 +2211,7 @@ function siteDrawer(sid) {
     '<label class="file-btn">' + i15(I.upload) + ' Add files<input type="file" multiple hidden data-site-file="' + sid + '"></label>' +
     '<h3 class="sub-h" style="margin-top:14px">Checklist' + ((v.checklist || []).length ? ' · ' + done + ' of ' + v.checklist.length + ' done' : '') + '</h3><div class="checklist">' + (v.checklist || []).map(([t, dn, dt], i) => '<label><input type="checkbox" data-check="' + sid + ':' + i + '"' + (dn ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label>').join('') + '</div><div class="inline-add"><input placeholder="e.g. Site initiation visit" id="new-check"><button type="button" data-check-add="' + sid + '">Add</button></div>';
   drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this site on ' + day(v.suggested.date) + '. Sources: ' + v.suggested.sources.map(E).join('; ') + '. Check them before you keep it.</span><span class="example-actions"><button type="button" class="primary" data-accept="' + sid + '">Keep</button><button type="button" data-dismiss="' + sid + '">Remove</button></span></div>' : '') +
-    '<p class="muted" style="margin:0 0 14px">' + E(v.dept) + ' · ' + E(v.loc) + ' · Investigator ' + E(v.pi) + '</p><label class="field">Segment' + segSelect(v, 'data-segment') + '</label>' +
+    '<p class="muted" style="margin:0 0 14px">' + E(v.dept) + ' · ' + E(v.loc) + ' · Investigator ' + E(v.pi) + '</p><label class="field">Stage' + segSelect(p, v, 'data-segment') + '</label>' +
     '<div class="risk-summary">' + progress + '</div>' +
     '<details open><summary>CDA</summary>' + cdaSection(p, v) + '</details>' +
     '<details open><summary>Requirements</summary><p class="muted" style="font-size:13px;margin:0 0 6px">The scope’s facilities and site qualifications, checked from answers, visits or sources.' + (v.qualDone ? ' All checked by ' + E(v.qualDone.by) + ' on ' + day(v.qualDone.date) + '.' : '') + '</p>' + fitRows + '</details>' +
@@ -2440,12 +2466,12 @@ function renderAssessment(p) {
   const f = S.af, opt = (k, label, vals, attr = 'data-af') => '<label style="--control-width: 160px;">' + label + '<select ' + attr + '="' + k + '">' + (k === 'fq' ? '' : '<option value="">All</option>') + vals.map(([v, l]) => '<option value="' + E(v) + '"' + ((k === 'fq' ? S.atQ : f[k]) === v ? ' selected' : '') + '>' + E(l) + '</option>').join('') + '</select></label>';
   const pair = a => a.map(x => [x, x]);
   const filters = '<div class="filters adaptive-bar"><div class="filter-line">' + (p.questionnaires.length > 1 ? opt('fq', 'Questionnaire', p.questionnaires.filter(r => r.recipients.length).map(r => [r.id, r.title])) : '') +
-    opt('segment', 'Segment', pair(SEGMENTS.filter(sg => submitted(p).some(r => V(p, r.siteId).segment === sg)))) + opt('show', 'Assessment', [['complete', 'Fully assessed'], ['open', 'Not fully assessed']]) + opt('verdict', 'Overall verdict', pair([...RATINGS, 'Not assessed'])) + '<button type="button" data-af-reset>Reset</button></div></div>';
+    opt('segment', 'Stage', pair(SEGMENTS.filter(sg => submitted(p).some(r => stageOf(p, V(p, r.siteId)) === sg)))) + opt('show', 'Assessment', [['complete', 'Fully assessed'], ['open', 'Not fully assessed']]) + opt('verdict', 'Overall verdict', pair([...RATINGS, 'Not assessed'])) + '<button type="button" data-af-reset>Reset</button></div></div>';
   return head + (p.selection ? selectionPanel(p) : panel('Projection', projectionPanel(p), 'proj-panel')) + toggle + (S.atab === 'Table' ? filters + assessmentTable(p) : renderViews(p));
 }
 function assessmentTable(p) {
   const fq = Q(p, S.atQ), f = S.af;
-  const subs = submitted(p, fq.id).filter(s => (!f.segment || V(p, s.siteId).segment === f.segment) && (!f.show || (f.show === 'complete') === !needsAssessing(p, s)) && (!f.verdict || (verdictOf(p, s)?.[0] || 'Not assessed') === f.verdict));
+  const subs = submitted(p, fq.id).filter(s => (!f.segment || stageOf(p, V(p, s.siteId)) === f.segment) && (!f.show || (f.show === 'complete') === !needsAssessing(p, s)) && (!f.verdict || (verdictOf(p, s)?.[0] || 'Not assessed') === f.verdict));
   if (!subs.length) return '<section class="panel"><p class="pad">' + (submitted(p, fq.id).length ? 'No responses match these filters.' : 'No responses to this questionnaire yet.') + '</p></section>';
   const ind = subs.map(s => indicators(p, s)), hl = s => s.siteId === S.atHighlight ? ' class="hl"' : '';
   // One row per indicator, with the best value marked. best: 'max' or 'min'.
@@ -2466,7 +2492,7 @@ function assessmentTable(p) {
     indRow('Budget, per patient', '', x => x.budget?.per_patient, money, 'min', 'Lowest')];
   for (const c of crits(p)) rows.push('<tr><td>' + E(c.text) + '</td>' + subs.map(s => { const [rt, note, by, d] = assessOf(p, s)[c.id] || []; return '<td' + hl(s) + '>' + ratingTag(rt) + (note ? '<p class="answer" style="margin:6px 0 0;font-size:13px">' + E(note) + '</p>' : '') + (by ? meta(by, d, A[by] ? 'draft' : '') : '') + '</td>'; }).join('') + '</tr>');
   rows.push('<tr class="resp verdict-row"><td>Overall verdict</td>' + subs.map(s => { const vd = verdictOf(p, s) || []; return '<td' + hl(s) + '>' + ratingTag(vd[0]) + (vd[1] ? '<p class="answer" style="margin:6px 0 0;font-size:13px">' + E(vd[1]) + '</p>' : '') + (vd[2] ? meta(vd[2], vd[3]) : '') + '</td>'; }).join('') + '</tr>');
-  return '<section class="panel" style="margin-top:0"><div class="scroll"><table class="cmp" style="--cols:' + subs.length + '"><thead><tr><th>Indicator or criterion</th>' + subs.map(s => '<th class="vhead' + (s.siteId === S.atHighlight ? ' hl' : '') + '">' + siteName(p, s.siteId) + '<small class="row-sub" style="text-transform:none;letter-spacing:0">' + E(V(p, s.siteId).loc) + ' · ' + segDot(V(p, s.siteId).segment) + ' ' + E(V(p, s.siteId).segment) + '</small>' + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Indicators are calculated from the answers; there is no weighting. Ratings drafted by an assistant are marked draft until a person changes them.</p></section>';
+  return '<section class="panel" style="margin-top:0"><div class="scroll"><table class="cmp" style="--cols:' + subs.length + '"><thead><tr><th>Indicator or criterion</th>' + subs.map(s => '<th class="vhead' + (s.siteId === S.atHighlight ? ' hl' : '') + '">' + siteName(p, s.siteId) + '<small class="row-sub" style="text-transform:none;letter-spacing:0">' + E(V(p, s.siteId).loc) + ' · ' + segDot(stageOf(p, V(p, s.siteId))) + ' ' + E(stageOf(p, V(p, s.siteId))) + '</small>' + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Indicators are calculated from the answers; there is no weighting. Ratings drafted by an assistant are marked draft until a person changes them.</p></section>';
 }
 function selectionPanel(p) {
   const s = p.selection, group = sg => p.sites.filter(v => v.segment === sg);
@@ -2707,10 +2733,10 @@ function sendDrawer(qid, pre, only) {
   const fq = qid === 'draft' ? S.draft : Q(p, qid);
   const free = p.sites.filter(v => !recipientOf(p, v.id) && (!only || v.id === only)).sort((a, b) => a.rank - b.rank), taken = only ? [] : p.sites.filter(v => recipientOf(p, v.id));
   const pick = only ? '<fieldset class="req-pick"><legend>Questionnaire to send</legend>' + p.questionnaires.map(x => '<label class="req-choice"><input type="radio" name="send-q" data-send-pick="' + x.id + '"' + (x.id === qid ? ' checked' : '') + '><span><span class="item-name">' + E(x.title) + '</span><small class="row-sub">' + plural(allQs(x).length, 'question') + ' · ' + holdText(x) + ' · ' + (x.recipients.length ? 'sent to ' + plural(x.recipients.length, 'site') : 'not sent yet') + '</small></span></label>').join('') + '</fieldset>' : '';
-  const vrow = v => '<div class="send-site"><label class="toggle send-name"><input type="checkbox" data-send-v="' + v.id + '"' + (preset.has(v.id) ? ' checked' : '') + '> <span class="item-name">' + E(v.name) + '</span> <small class="muted">' + E(v.loc) + ' · ' + E(v.segment) + '</small></label>' + (v.contacts.length ? v.contacts.map((c, i) => '<label class="send-contact"><input type="checkbox" data-send-c="' + c.id + '" data-of="' + v.id + '"' + (i === 0 ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') : '<small class="send-contact muted">Add a contact first</small>') + '</div>';
+  const vrow = v => '<div class="send-site"><label class="toggle send-name"><input type="checkbox" data-send-v="' + v.id + '"' + (preset.has(v.id) ? ' checked' : '') + '> <span class="item-name">' + E(v.name) + '</span> <small class="muted">' + E(v.loc) + ' · ' + E(stageOf(p, v)) + '</small></label>' + (v.contacts.length ? v.contacts.map((c, i) => '<label class="send-contact"><input type="checkbox" data-send-c="' + c.id + '" data-of="' + v.id + '"' + (i === 0 ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') : '<small class="send-contact muted">Add a contact first</small>') + '</div>';
   drawer(only ? 'Send a questionnaire to ' + E(V(p, only).name) : 'Send ' + E(fq.title), pick + '<div class="privacy">' + icon(I.lock) + '<span>Each site receives one questionnaire in a project. Sites see the overview, instructions and questions, never other sites, assessment criteria, ratings or internal notes.' + (fq.cda ? ' <strong>' + E(holdText(fq)) + '</strong>: it stays locked for each site until you mark its CDA final.' : '') + '</span></div><label class="field">Open for<select data-send-weeks>' + [2, 3, 4, 6, 8].map(w => '<option value="' + w + '"' + (w === fq.weeks ? ' selected' : '') + '>' + w + ' weeks' + (fq.cda?.hold?.questions ? ' after the CDA is final' : '') + '</option>').join('') + '</select></label><h3 class="sub-h">' + (only ? 'Contacts' : 'Sites without a questionnaire') + '</h3>' + (free.map(vrow).join('') || '<p class="muted">Every site in this project already has a questionnaire.</p>') +
     (taken.length ? '<details><summary>Already have a questionnaire · ' + taken.length + '</summary>' + taken.map(v => '<p style="margin:6px 0;font-size:14px">' + E(v.name) + ' · ' + E(reqStatus(p, v.id).fq.title) + '</p>').join('') + '</details>' : '') +
-    '<p class="muted" style="font-size:14px" data-send-summary></p><label class="field">Message<textarea rows="5" id="send-msg">We would welcome your answers to our ' + E(fq.title) + ' for ' + E(p.name) + '.' + (fq.cda ? ' It comes with a CDA: please download it, have it signed and upload the signed copy.' : '') + '\n\nKind regards,\n' + E(D.user.name) + '</textarea></label>' + emailPreviewLink('siteInvite', ' data-email-questionnaire="' + E(qid) + '"' + (only ? ' data-email-site="' + only + '"' : '')) + fromLine(), '<button type="button" data-copy-link>' + icon(I.link) + ' Copy share link</button><button type="button" class="primary" data-confirm-send="' + E(qid) + '">Send</button>');
+    (fq.cda && free.some(v => v.cdaCarried) ? '<label class="toggle outcome-opt"><input type="checkbox" data-send-carry checked> Start the CDA as final for ' + plural(free.filter(v => v.cdaCarried).length, 'site') + ' with a final CDA from ' + E([...new Set(free.filter(v => v.cdaCarried).map(v => v.cdaCarried.project))].join(', ')) + '</label><small class="muted" style="display:block;margin:-4px 0 10px">Their questionnaire opens in full at once. You can undo it per site on Sites.</small>' : '') + '<p class="muted" style="font-size:14px" data-send-summary></p><label class="field">Message<textarea rows="5" id="send-msg">We would welcome your answers to our ' + E(fq.title) + ' for ' + E(p.name) + '.' + (fq.cda ? ' It comes with a CDA: please download it, have it signed and upload the signed copy.' : '') + '\n\nKind regards,\n' + E(D.user.name) + '</textarea></label>' + emailPreviewLink('siteInvite', ' data-email-questionnaire="' + E(qid) + '"' + (only ? ' data-email-site="' + only + '"' : '')) + fromLine(), '<button type="button" data-copy-link>' + icon(I.link) + ' Copy share link</button><button type="button" class="primary" data-confirm-send="' + E(qid) + '">Send</button>');
   updateSend();
 }
 function updateSend() {
@@ -2722,7 +2748,7 @@ function updateSend() {
 function selectionDrawer() {
   const p = P(), cand = p.sites.filter(v => respOf(p, v.id)?.submitted || ['Pre-selected', 'Shortlist'].includes(v.segment)).sort((a, b) => a.rank - b.rank);
   const def = v => v.segment === 'Pre-selected' ? 'Selected' : '';
-  const rows = cand.map(v => { const resp = respOf(p, v.id), i = resp?.submitted ? indicators(p, resp) : null; return '<tr><td><span class="item-name">' + E(v.name) + '</span><small class="row-sub">' + E(v.loc) + ' · ' + (i ? num(i.eligible) + ' eligible · ' + ratingTag(verdictOf(p, resp)?.[0]).replace(/<[^>]+>/g, '') : 'no response') + '</small></td><td><select class="stage-select" data-sel-seg="' + v.id + '">' + opts([['', 'No change (' + v.segment + ')'], ['Selected', 'Selected'], ['Backup', 'Backup'], ['Not selected', 'Not selected']], def(v)) + '</select></td><td><input type="checkbox" data-sel-notice="' + v.id + '" aria-label="Email ' + E(v.name) + '"' + (recipientOf(p, v.id) ? '' : ' disabled') + '></td></tr>'; });
+  const rows = cand.map(v => { const resp = respOf(p, v.id), i = resp?.submitted ? indicators(p, resp) : null; return '<tr><td><span class="item-name">' + E(v.name) + '</span><small class="row-sub">' + E(v.loc) + ' · ' + (i ? num(i.eligible) + ' eligible · ' + ratingTag(verdictOf(p, resp)?.[0]).replace(/<[^>]+>/g, '') : 'no response') + '</small></td><td><select class="stage-select" data-sel-seg="' + v.id + '">' + opts([['', 'No change (' + stageOf(p, v) + ')'], ['Selected', 'Selected'], ['Backup', 'Backup'], ['Not selected', 'Not selected']], def(v)) + '</select></td><td><input type="checkbox" data-sel-notice="' + v.id + '" aria-label="Email ' + E(v.name) + '"' + (recipientOf(p, v.id) ? '' : ' disabled') + '></td></tr>'; });
   drawer('Record selection', '<p style="font-size:14px">Choose the sites to select, keep as backup or not select. The projection updates when you save.</p><div class="panel" style="margin:0 0 12px">' + table(['Site', 'Outcome', 'Email'], rows, 'recipient-table') + '</div><label class="field">Rationale<textarea id="sel-why"></textarea></label><div class="grid"><label class="field">Approver' + ownerInput('id="sel-approver"', 'Head of Clinical Operations') + '</label><label class="field">Decision date<input type="date" value="' + D.today + '"></label></div><p class="muted" style="font-size:13px">Emails are optional: tick a site to send its notice now, or send notices later from the selection panel. Nothing is emailed unless you tick it.</p>', '<button type="button" class="primary" data-confirm-selection>Record selection</button>');
 }
 const LEVELS = {fac: ['Required', 'Preferred'], qual: ['Required', 'Preferred'], elig: ['Inclusion', 'Exclusion']};
@@ -2749,7 +2775,7 @@ function newQuestionnaireDrawer() {
 }
 function newProjectDrawer() {
   drawer('New project', '<p style="font-size:14px">One project for each feasibility: a pre-screen or a full feasibility for one study. A full feasibility after a pre-screen is a new project.</p><label class="field">Project name *<input class="plan-name" placeholder="e.g. Full feasibility · EX-310 Phase 3" id="np-name"></label><label class="field">Description<textarea id="np-desc"></textarea></label><label class="field">Owner' + ownerInput('id="np-owner"', D.user.name) + '</label>' +
-    '<h3 class="sub-h">Sites</h3><div class="radio-cards"><label><input type="radio" name="np-sites" value="" checked><span><strong>Start without sites</strong>Add them yourself or ask an assistant to find them.</span></label><label><input type="radio" name="np-sites" value="copy"><span><strong>Copy sites from another project</strong><select id="np-from">' + D.projects.map(x => '<option value="' + x.id + '">' + E(x.name) + '</option>').join('') + '</select>Sites, contacts and final CDAs come along; nothing else is linked.</span></label></div>' +
+    '<h3 class="sub-h">Sites</h3><div class="radio-cards"><label><input type="radio" name="np-sites" value="" checked><span><strong>Start without sites</strong>Add them yourself or ask an assistant to find them.</span></label><label><input type="radio" name="np-sites" value="copy"><span><strong>Copy sites from another project</strong><select id="np-from">' + D.projects.map(x => '<option value="' + x.id + '">' + E(x.name) + '</option>').join('') + '</select>Sites and contacts come along, and each final CDA: when you send a questionnaire with a CDA, you choose whether those sites start with it final. Responses, ratings and notes stay in the other project.</span></label></div>' +
     '<p class="muted" style="font-size:13px">The scope starts empty. Paste your synopsis to Claude or ChatGPT to have it drafted.</p>', '<button type="button" class="primary" data-create-project>Create project</button>');
 }
 function addSiteDrawer() {
@@ -2792,11 +2818,12 @@ document.addEventListener('click', e => {
   if (d.newProject != null) return newProjectDrawer();
   if (d.createProject != null) {
     const copy = $('[name=np-sites]:checked').value === 'copy', from = copy ? D.projects.find(x => x.id === $('#np-from').value) : null, id = 'p' + Date.now() % 100000;
-    const sites = from ? from.sites.map(v => ({...structuredClone(v), segment: 'Longlist', fit: {}, comments: [], log: [{date: D.today, kind: 'Note', text: 'Copied from ' + from.name, by: D.user.name}], files: [], checklist: [], copiedFrom: from.id})) : [];
+    const carried = v => { const r = from.questionnaires.flatMap(q => q.recipients).find(x => x.siteId === v.id && x.cda?.final); return r ? {project: from.name, date: r.cda.final.date, by: r.cda.final.by, file: r.cda.returned?.file || null} : undefined; };
+    const sites = from ? from.sites.map(v => ({...structuredClone(v), segment: 'Longlist', cdaCarried: carried(v) || v.cdaCarried, fit: {}, comments: [], log: [{date: D.today, kind: 'Note', text: 'Copied from ' + from.name, by: D.user.name}], files: [], checklist: [], copiedFrom: from.id})) : [];
     D.projects.unshift({id, created: D.today, name: $('#np-name').value.trim() || 'Untitled feasibility', description: $('#np-desc').value, owner: $('#np-owner').value || D.user.name, status: 'Scoping',
       scope: {summary: '', design: {type: 'Interventional', collection: 'Prospective'}, period: {kind: 'year'}, milestones: [], eligibility: [], facilities: [], qualifications: [], variables: [], assumptions: '', criteria: [], notes: []},
       sites, questionnaires: [], responses: [], assessments: {}, verdicts: {}, views: []});
-    closeDrawer(); notify('Project created' + (sites.length ? ' with ' + plural(sites.length, 'site') : '')); return go({projectId: id, view: 'scope'});
+    const nc = sites.filter(v => v.cdaCarried).length; closeDrawer(); notify('Project created' + (sites.length ? ' with ' + plural(sites.length, 'site') + (nc ? ', ' + nc + ' with a final CDA' : '') : '')); return go({projectId: id, view: 'scope'});
   }
   if (d.editScope != null) return scopeDrawer();
   if (d.rowAdd) { $('[data-rows="' + d.rowAdd + '"]').insertAdjacentHTML('beforeend', rowInput(d.rowAdd, '', LEVELS[d.rowAdd]?.[0])); $('[data-rows="' + d.rowAdd + '"] .row-input:last-child input').focus(); return; }
@@ -2841,7 +2868,9 @@ document.addEventListener('click', e => {
     const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), weeks = +$('[data-send-weeks]').value;
     let fq = Q(p, d.confirmSend);
     if (d.confirmSend === 'draft') { fq = {...structuredClone(S.draft), id: 'r' + (p.questionnaires.length + 1) + Date.now() % 1000, created: D.today, recipients: []}; p.questionnaires.push(fq); }
-    const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...(fq.cda ? {cda: {}} : {})}));
+    const carry = !!$('[data-send-carry]')?.checked;
+    const cdaFor = v => !fq.cda ? {} : carry && v.cdaCarried ? {cda: {final: {date: D.today, by: D.user.name, note: 'Final CDA carried over from ' + v.cdaCarried.project}, carried: v.cdaCarried}} : {cda: {}};
+    const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...cdaFor(V(p, id))}));
     fq.weeks = weeks; fq.recipients.push(...recs);
     if (p.status === 'Scoping') p.status = 'Collecting';
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
@@ -2912,7 +2941,7 @@ document.addEventListener('click', e => {
   if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.selection.notices[d.sendNotice]?.[0] || V(p, d.sendNotice).segment, true);
   if (d.confirmOutcome) {
     const [sid, seg, only] = d.confirmOutcome.split('|'), v = V(p, sid), mail = $('[data-outcome-email]').checked;
-    if (mail && !canSend()) return planGate('Selection notices are sent from Premium. You can still change the segment without emailing.');
+    if (mail && !canSend()) return planGate('Selection notices are sent from Premium. You can still change the stage without emailing.');
     if (only) { p.selection.notices[sid] = [seg, D.today]; log(v, 'Sent', seg + ' notice emailed'); closeDrawer(); notify(seg + ' notice sent to ' + v.name); return render(); }
     v.segment = seg; if (p.selection && recipientOf(p, sid)) p.selection.notices[sid] = [seg, mail ? D.today : ''];
     log(v, 'Selection', 'Marked ' + seg + (mail ? '; notice emailed' : ''));
@@ -2944,8 +2973,8 @@ document.addEventListener('change', e => {
   if (d.sf && t.tagName === 'SELECT') { S.sf[d.sf] = t.value; return render(); }
   if (d.segment) {
     const v = V(p, d.segment), target = t.value;
-    if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = v.segment; return outcomeDrawer(v.id, target); }
-    v.segment = target; notify('Segment updated'); render(); if ($('#drawer').open) siteDrawer(d.segment); return;
+    if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = STAGE_DECISION.includes(v.segment) ? v.segment : '__auto'; return outcomeDrawer(v.id, target); }
+    if (target === '__auto') { v.segment = 'Shortlist'; notify('Stage now follows the questionnaire'); } else { v.segment = target; notify('Stage updated'); } render(); if ($('#drawer').open) siteDrawer(d.segment); return;
   }
   if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if ([...p.scope.facilities, ...p.scope.qualifications].every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return siteDrawer(o); }

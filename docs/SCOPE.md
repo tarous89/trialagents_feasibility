@@ -1,6 +1,6 @@
 # TrialAgents Feasibility — scope and interface decisions
 
-Status: draft for review, revision 1 (9 Dec 2026). Built from TrialAgents Outsource (revision 10) and the decisions taken on 9 Dec 2026. Items marked **Proposed** were not discussed yet; say if any should change.
+Status: draft for review, revision 2 (9 Dec 2026). Built from TrialAgents Outsource (revision 10) and the decisions taken on 9 Dec 2026, including the answers on stages, copied CDAs, the example project and the institution register. Items marked **Proposed** were not discussed yet; say if any should change.
 
 ## What it is
 
@@ -35,11 +35,23 @@ A sponsor (or anyone running feasibility for a study) drafts a **feasibility que
 
 | Object | Rules |
 | --- | --- |
-| Project | One feasibility exercise. Anyone with edit rights can create and send. **Proposed:** *Copy sites from another project* brings sites, contacts and a final CDA from an earlier project (typically a pre-screen) into a new one; nothing else is linked. |
+| Project | One feasibility exercise. Anyone with edit rights can create and send. *Copy sites from another project* brings sites and contacts from an earlier project (typically a pre-screen) into a new one, with each site's final CDA. When the user sends a questionnaire with a CDA, *Start the CDA as final for sites with a final CDA from …* is ticked by default; those sites get the whole questionnaire at once, and the user can undo it per site. Responses, ratings and notes are not copied. |
 | Scope (one per project) | **Shown to sites** (unless held for the CDA, below): study summary; design (interventional or non-interventional; prospective, retrospective or both; phase where relevant); indication and population; target number of patients and planned number of sites; countries; dated milestones; **eligibility criteria**, numbered and marked Inclusion or Exclusion; the **counting period** (per year, per month, or a look-back window with start and end dates for retrospective work); **facilities and equipment**, each Required or Preferred; **site qualifications**, each Required or Preferred; **variables** to capture (non-interventional work), each with an optional definition; owner and contact. **Internal only:** assumptions, **assessment criteria** and notes. |
-| Site | Institution, department, city, country, principal investigator, contacts (coordinator, research office), sources (where a suggestion came from), rank and **segment**: Longlist, Shortlist, Pre-selected, Selected, Backup, On hold, Not selected (**Proposed**). Qualification checks against the scope's facilities and qualifications (Meets, Partly meets, Does not meet, Unknown). A site panel with progress, CDA, checks, contacts, comments, a communication log, **files and a checklist** for material kept after selection (site qualification visit report, budget, contract drafts and so on). |
+| Site | Institution, department, city, country, principal investigator, contacts (coordinator, research office), sources (where a suggestion came from), rank and **stage** (below). Qualification checks against the scope's facilities and qualifications (Meets, Partly meets, Does not meet, Unknown). A site panel with progress, CDA, checks, contacts, comments, a communication log, **files and a checklist** for material kept after selection (site qualification visit report, budget, contract drafts and so on). |
 | Questionnaire | Overview (built from the scope and contact), optional instructions, an optional **CDA**, then sections of typed questions ([schema](QUESTIONNAIRE_SCHEMA.md)). A project can hold several questionnaires for different sites, but **each site receives one questionnaire per project**. Questionnaires stay open a set number of weeks. **A sent questionnaire is not edited**; later questions go through follow-ups. |
 | Response | One site's answers and files, submitted once. **Comments are always allowed**, on any answer and on any row of an eligibility, grid or budget question, because the sponsor's criteria and assumptions are often not quite right for a site. Site questions before submitting; follow-ups after. |
+
+### Stages
+
+One **Stage** column on Sites, replacing Outsource's segment, so the list shows where each site is:
+
+| Group | Stages | Set by |
+| --- | --- | --- |
+| Before sending | Longlist, Shortlist | The team |
+| Follows the questionnaire | FQ sent, CDA pending (a CDA is attached and not final), FQ received, Declined, No response (expired or deactivated) | The records, automatically. The team cannot pick these |
+| Decision | Pre-selected, Selected, Backup, On hold, Not selected | The team, at any time. A decision overrides the automatic stage; choosing the automatic stage again clears it |
+
+Selected, Backup and Not selected offer an optional email to the site. Overview shows *Sites by stage*; Sites and Assessment filter by stage; the projection counts Selected and Pre-selected sites, then Backup.
 | Assessment | Ratings per assessment criterion (Strong, Viable, Weak, Needs clarification) with comments, and an overall verdict, as in Outsource; no weighting. Plus **computed indicators** from the answers (below). Assistants can draft ratings; drafts carry their name. |
 | Selection | Several sites are Selected and some kept as Backup. *Record selection* asks for the rationale and approver, moves the chosen sites, and offers opt-in notices (selected, backup, not selected). Feasibility stops here; material after selection is stored on each site. |
 
@@ -70,7 +82,7 @@ The questionnaire editor has a **CDA** tab with the CDA file(s) and one setting,
 
 Four presets set the switches in one click: **In parallel** (nothing waits), **Documents wait**, **Questions wait**, **Everything waits**. On the site page, anything waiting shows as a locked card, *Available once the CDA is final*, under a CDA panel with *Download CDA* and *Upload signed CDA*.
 
-When the user marks a CDA Final and something was waiting, the site is emailed that the questionnaire is now fully open. **Proposed:** when the questions wait, the open period (weeks) starts when the CDA becomes final, not when the questionnaire was sent.
+When the user marks a CDA Final and something was waiting, an email telling the site that the questionnaire is now fully open is offered, ticked by default. **Proposed:** when the questions wait, the open period (weeks) starts when the CDA becomes final, not when the questionnaire was sent.
 
 ## Questionnaire content
 
@@ -111,7 +123,7 @@ Assistants do not research named people to find contacts.
 
 ## Templates
 
-Templates are for assistants only: the app shows no template picker, and a new project starts blank. The assistants' catalogue starts with: full feasibility for interventional Phase 2/3; early phase; pre-screen (short, usually in parallel with the CDA); retrospective chart review (non-interventional); prospective registry or non-interventional study. **Proposed:** every new workspace also gets one fictional example project, as in Outsource, that never emails anyone.
+Templates are for assistants only: the app shows no template picker, and a new project starts blank. The assistants' catalogue starts with: full feasibility for interventional Phase 2/3; early phase; pre-screen (short, usually in parallel with the CDA); retrospective chart review (non-interventional); prospective registry or non-interventional study. Every new workspace also gets one fictional example project, as in Outsource: a full feasibility with a CDA, responses and assessment. It never emails anyone.
 
 ## Emails
 
@@ -127,8 +139,8 @@ Outsource's design rules apply unchanged (bold only for item names, one name-and
 
 ## Open for discussion
 
-1. Segments: Longlist, Shortlist, Pre-selected, Selected, Backup, On hold, Not selected?
-2. Should the open period start when the CDA becomes final, when the questions wait for it?
-3. *Copy sites from another project*, bringing a final CDA along?
-4. The example project in each new workspace?
-5. Later: a workspace-wide register of institutions, so master CDAs and site history carry across projects.
+1. Should the open period start when the CDA becomes final, when the questions wait for it? (The prototype does this.)
+
+## Later
+
+- A workspace-wide register of institutions, so master CDAs and site history carry across projects without copying sites.
