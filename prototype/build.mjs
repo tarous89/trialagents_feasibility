@@ -27,13 +27,13 @@ console.log('dist/index.html', Math.round(html.length / 1024) + ' KB')
 new Function(emails)()
 const M = globalThis.FEASIBILITY_EMAILS, LOGO = 'https://intel.trialagents.com/trialagents-mark-black.png'
 const base = {org: 'Example Bio', user: 'Alex Example', userEmail: 'alex@example.com', site: 'Klinikum Nordstadt', contact: 'Henrike', project: 'Full feasibility · EX-310 Phase 2b in IPF',
-  questionnaire: 'Full feasibility questionnaire', openUntil: '30 Dec 2026', weeks: 3, link: 'https://feasibility.trialagents.com/r/r1', message: '', started: true,
-  cda: true, cdaWaits: 'the documents and questions', cdaFinalOpens: true, question: 'Can patients diagnosed by surgical lung biopsy before 2022 be counted under I2?',
+  questionnaire: 'Full feasibility questionnaire', openUntil: '30 Dec 2026', previous: '18 Dec 2026', outstanding: ['Ospedale San Lorenzo', 'Szpital Wojewódzki Pomorze'], answered: '3 of 7 sites', cdaPending: false, link: 'https://feasibility.trialagents.com/r/r1', message: '', started: true,
+  cda: true, cdaWaits: 'the documents and questions', question: 'Can patients diagnosed by surgical lung biopsy before 2022 be counted under I2?',
   answer: 'Yes, if they would meet the 2022 guideline.', asked: 'Henrike Vogel', reason: 'We already run two IPF studies.', date: '4 Dec 2026', by: 'Henrike Vogel', answers: '15 of 15',
   files: '3 files', progress: '3 of 7 sites', role: 'Editor', expires: '23 Dec 2026', returnedBy: 'Giulia Ferri', colleague: 'Anna', addedBy: 'Tomasz Lewandowski',
   items: [['Full feasibility · EX-310 Phase 2b in IPF', [['Responses to assess', '2'], ['Signed CDAs to confirm', '1'], ['Open site questions', '1']]]]}
 const per = {teamFollowUpReply: {question: 'Do the 96 patients include those in the Phase 3 study?', answer: 'No, the 14 patients in the Phase 3 study are excluded.'}, siteFollowUp: {question: 'Do the 96 patients include those in the Phase 3 study?'},
-  teamClosing: {site: 'Hospital Universitario Costa Norte'}, teamDeclined: {site: 'Ospedale San Bruno', asked: 'Marco Rinaldi'}, teamCdaReturned: {site: 'Centro Polmonare Adriatico'},
+  teamDeadline: {openUntil: '8 Dec 2026'}, siteReminder: {automatic: true, cdaPending: true, started: false}, siteClosed: {site: 'Szpital Wojewódzki Pomorze', contact: 'Tomasz'}, teamDeclined: {site: 'Ospedale San Bruno', asked: 'Marco Rinaldi'}, teamCdaReturned: {site: 'Centro Polmonare Adriatico'},
   siteColleague: {site: 'Szpital Wojewódzki Pomorze'}, siteSelected: {site: 'Klinikum Nordstadt'}, siteCdaReminder: {site: 'Szpital Wojewódzki Pomorze', contact: 'Tomasz'}}
 await mkdir(here('dist/emails/'), {recursive: true})
 const all = []

@@ -77,13 +77,15 @@ document.addEventListener('click', e => {
   if (d.sendSite) { closeDrawer(); if (recipientOf(p, d.sendSite)) return notify(V(p, d.sendSite).name + ' already has a questionnaire in this project'); if (!p.questionnaires.length) return newQuestionnaireDrawer(); return sendDrawer(null, [d.sendSite], d.sendSite); }
   if (d.send) return sendDrawer(d.send);
   if (d.confirmSend != null) {
-    const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), weeks = +$('[data-send-weeks]').value;
+    const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), dl = $('[data-send-deadline]').value || defaultDeadline();
+    if (dl <= D.today) return notify('Choose a deadline after today');
     let fq = Q(p, d.confirmSend);
     if (d.confirmSend === 'draft') { fq = {...structuredClone(S.draft), id: 'r' + (p.questionnaires.length + 1) + Date.now() % 1000, created: D.today, recipients: []}; p.questionnaires.push(fq); }
     const carry = !!$('[data-send-carry]')?.checked;
     const cdaFor = v => !fq.cda ? {} : carry && v.cdaCarried ? {cda: {final: {date: D.today, by: D.user.name, note: 'Final CDA carried over from ' + v.cdaCarried.project}, carried: v.cdaCarried}} : {cda: {}};
     const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...cdaFor(V(p, id))}));
-    fq.weeks = weeks; fq.recipients.push(...recs);
+    if (!fq.recipients.length || !fq.deadline) fq.deadline = dl; else if (dl > fq.deadline) recs.forEach(r => { r.deadline = dl; });
+    fq.recipients.push(...recs);
     if (p.status === 'Scoping') p.status = 'Collecting';
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
   }
@@ -93,7 +95,7 @@ document.addEventListener('click', e => {
     const [k, qid, sid] = d.sendMessage.split('|'), rec = Q(p, qid).recipients.find(x => x.siteId === sid);
     if (k === 'remind') rec.reminded = D.today;
     if (k === 'deactivate') rec.deactivated = [D.today, $('#msg-body').value];
-    if (k === 'resend') { Object.assign(rec, {sent: D.today, opened: '', resent: true}); delete rec.declined; delete rec.deactivated; }
+    if (k === 'resend') { const fq = Q(p, qid), nd = resendDeadline(fq, rec); Object.assign(rec, {sent: D.today, opened: '', resent: true}); if (nd > fq.deadline) Object.assign(rec, {deadline: nd, extended: D.today}); delete rec.declined; delete rec.deactivated; }
     closeDrawer(); notify({remind: 'Reminder sent', deactivate: 'Questionnaire deactivated and the site told', resend: 'Questionnaire resent'}[k] + ' to ' + V(p, sid).name); return render();
   }
   // CDA: only a person marks it final; undo puts it back to Returned, Downloaded or Sent.
@@ -102,10 +104,30 @@ document.addEventListener('click', e => {
     const sid = d.confirmCdaFinal, v = V(p, sid), {rec} = recipientOf(p, sid), mail = !!$('[data-outcome-email]')?.checked;
     if (mail && !canSend()) return planGate('The CDA-final email is sent from Premium. Untick it to mark the CDA final without emailing.');
     rec.cda = rec.cda || {}; rec.cda.final = {date: D.today, by: D.user.name, note: $('#cda-note').value.trim()};
+    if ($('[data-cda-extend]')?.checked && $('#cda-extend-date').value > D.today) Object.assign(rec, {deadline: $('#cda-extend-date').value, extended: D.today});
     if (mail) log(v, 'CDA', 'Questionnaire-open email sent');
     closeDrawer(); notify('CDA final for ' + v.name + (mail ? '; email sent' : '')); render(); if (S.view === 'sites') siteDrawer(sid); return;
   }
   if (d.cdaUndo) { const v = V(p, d.cdaUndo), {rec} = recipientOf(p, d.cdaUndo); delete rec.cda.final; log(v, 'CDA', 'CDA final undone'); notify('CDA no longer final for ' + v.name + '. What waits for the CDA is locked again.'); render(); return siteDrawer(d.cdaUndo); }
+  // Deadline: extend for everyone (or reopen), extend for one site, or close.
+  if (d.extend) { const [qid, sid] = d.extend.split('|'); return deadlineDrawer(qid, sid); }
+  if (d.closeFq) return closeFqDrawer(d.closeFq);
+  if (d.confirmExtend) {
+    const [qid, sid] = d.confirmExtend.split('|'), fq = Q(p, qid), to = $('[data-new-deadline]').value, mail = !!$('[data-outcome-email]')?.checked;
+    if (!to || to <= D.today) return notify('Choose a date after today');
+    if (mail && !canSend()) return planGate('The new deadline is emailed from Premium. Untick the email to extend without it.');
+    const reopened = !!fq.closed && !sid, from = sid ? expiry(fq, fq.recipients.find(r => r.siteId === sid)) : fq.deadline;
+    if (sid) Object.assign(fq.recipients.find(r => r.siteId === sid), {deadline: to, extended: D.today});
+    else { fq.deadline = to; delete fq.closed; fq.recipients.forEach(r => { if (r.deadline && r.deadline <= to) delete r.deadline; }); }
+    (fq.extensions = fq.extensions || []).push({date: D.today, by: D.user.name, from, to, sites: sid ? [sid] : null, emailed: mail, reopened});
+    closeDrawer(); notify((reopened ? 'Reopened until ' : 'Deadline extended to ') + dayY(to) + (sid ? ' for ' + V(p, sid).name : '') + (mail ? '; email sent' : '')); return render();
+  }
+  if (d.confirmCloseFq) {
+    const fq = Q(p, d.confirmCloseFq), mail = !!$('[data-outcome-email]')?.checked;
+    if (mail && !canSend()) return planGate('The closing email is sent from Premium. Untick it to close without emailing.');
+    fq.closed = {date: D.today, by: D.user.name, emailed: mail, open: outstanding(p, fq).map(r => V(p, r.siteId).name)};
+    closeDrawer(); notify(fq.title + ' closed' + (mail ? '; sites without an answer emailed' : '')); return render();
+  }
   if (d.openQuestionnaire) { closeDrawer(); return go({view: 'questionnaires', qId: d.openQuestionnaire, qTab: 'overview', building: null, draft: null}); }
   if (d.qTab) return go({qTab: d.qTab});
   if (d.backQuestionnaires != null) return go({qId: null});
@@ -188,7 +210,7 @@ document.addEventListener('change', e => {
     if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = STAGE_DECISION.includes(v.segment) ? v.segment : '__auto'; return outcomeDrawer(v.id, target); }
     if (target === '__auto') { v.segment = 'Shortlist'; notify('Stage now follows the questionnaire'); } else { v.segment = target; notify('Stage updated'); } render(); if ($('#drawer').open) siteDrawer(d.segment); return;
   }
-  if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
+  if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final],[data-confirm-extend],[data-confirm-close-fq]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if ([...p.scope.facilities, ...p.scope.qualifications].every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return siteDrawer(o); }
   if (d.check) { const [sid, i] = d.check.split(':'), row = V(p, sid).checklist[+i]; row[1] = t.checked; row[2] = t.checked ? D.today : ''; render(); return siteDrawer(sid); }
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
@@ -216,7 +238,7 @@ document.addEventListener('change', e => {
   if (d.gc && S.draft) { const [q, ci] = draftCol(d.gc), c = q.columns[ci]; if (d.k === 'options') c.options = t.value.split('/').map(x => x.trim()).filter(Boolean); else c[d.k] = t.value; if (d.k === 'type') { if (c.type === 'choice' && !c.options) c.options = ['Yes', 'No']; return render(); } return; }
   if (d.bl && S.draft) { const [q, li] = draftCol(d.bl), l = q.lines[li]; l[d.k] = d.k === 'required' ? t.checked : t.value; if (d.k === 'basis') return render(); return; }
   if (d.sec != null && S.draft) { S.draft.sections[+d.sec].name = t.value; return; }
-  if (d.d && S.draft) { S.draft[d.d] = d.d === 'weeks' ? +t.value : t.value; return; }
+  if (d.d && S.draft) { S.draft[d.d] = t.value; return; }
   if (d.cdaHold && S.draft) { S.draft.cda.hold[d.cdaHold] = t.checked; return render(); }
   if (d.docLock && S.draft) { S.draft.attachments[+d.docLock].cda = t.checked; return render(); }
   if (d.cdaFile != null && S.draft) { if (t.files[0]) S.draft.cda.files = [fileOf(t.files[0])]; return render(); }
@@ -256,5 +278,5 @@ function fromHash() {
 }
 fromHash();
 window.addEventListener('hashchange', () => { fromHash(); render(); });
-window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
+window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
 render();

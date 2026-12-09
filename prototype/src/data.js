@@ -18,7 +18,7 @@
 window.FEASIBILITY_FIXTURE = {
   user: {name: 'Alex Example', email: 'alex@example.com', initials: 'AE'},
   sponsor: 'Example Bio',
-  prefs: {response: true, question: true, followup: true, declined: true, closing: true, cda: true, weekly: false, owner: true},
+  prefs: {response: true, question: true, followup: true, declined: true, deadline: true, cda: true, weekly: false, owner: true},
   today: '2026-12-09',
   // Sending needs Premium, which also brings the team. There is no third plan.
   plan: 'Premium', renews: '2027-01-01',
@@ -121,7 +121,8 @@ window.FEASIBILITY_FIXTURE = {
           fit: {q1: ['Meets', 'TrialAgents Intel: investigator named on 2 IPF trials in CTIS since 2021']}, comments: [], log: [], files: [], checklist: []},
       ],
       questionnaires: [
-        {id: 'r1', title: 'Full feasibility questionnaire', weeks: 3, created: '2026-11-06',
+        {id: 'r1', title: 'Full feasibility questionnaire', deadline: '2026-12-08', created: '2026-11-06',
+          extensions: [{date: '2026-12-05', by: 'Alex Example', from: '2026-12-08', to: '2026-12-18', sites: ['s4'], emailed: true}],
           instructions: 'Please answer from your own records where you can and say in a comment where you estimated. Enter counts only: never send patient-level data. The questionnaire opens fully once the CDA is final. Questions about the study are welcome until you submit.',
           attachments: [{id: 'a1', name: 'EX-310 protocol synopsis v2.0.pdf', size: '412 KB', cda: true}, {id: 'a2', name: 'EX-310 schedule of assessments.pdf', size: '96 KB', cda: true}, {id: 'a3', name: 'EX-310 study at a glance.pdf', size: '140 KB', cda: false}],
           cda: {files: [{name: 'EX-310 CDA template v1.docx', size: '58 KB'}], hold: {overview: false, documents: true, questions: true}},
@@ -166,7 +167,7 @@ window.FEASIBILITY_FIXTURE = {
             {siteId: 's2', to: ['c3', 'c4'], sent: '2026-11-09', opened: '2026-11-10', cda: {downloaded: '2026-11-10', returned: {date: '2026-11-17', by: 'Priya Example', side: 'sponsor', file: {name: 'CDA Costa Norte countersigned.pdf', size: '880 KB'}}, final: {date: '2026-11-18', by: 'Priya Example'}}},
             {siteId: 's3', to: ['c5', 'c6'], sent: '2026-11-09', opened: '2026-11-11', cda: {final: {date: '2026-11-16', by: 'Alex Example', note: 'Covered by the 2025 master CDA with CHU Val-de-Saône'}}},
             {siteId: 's7', to: ['c12'], sent: '2026-11-09', opened: '2026-11-10', declined: ['2026-11-12', 'We already run two IPF studies and cannot take on a third this year.'], cda: {}},
-            {siteId: 's4', to: ['c7', 'c8'], sent: '2026-11-16', opened: '2026-11-17', cda: {downloaded: '2026-11-17', returned: {date: '2026-12-01', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA EX-310 San Lorenzo firmato.pdf', size: '1.4 MB'}}}},
+            {siteId: 's4', to: ['c7', 'c8'], sent: '2026-11-16', opened: '2026-11-17', deadline: '2026-12-18', extended: '2026-12-05', cda: {downloaded: '2026-11-17', returned: {date: '2026-12-01', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA EX-310 San Lorenzo firmato.pdf', size: '1.4 MB'}}}},
             {siteId: 's5', to: ['c9', 'c10'], sent: '2026-11-16', opened: '2026-11-16', cda: {downloaded: '2026-11-16', returned: {date: '2026-11-20', by: 'Sanne de Wit', side: 'site', file: {name: 'Signed CDA Amstel Longcentrum.pdf', size: '760 KB'}}, final: {date: '2026-11-23', by: 'Alex Example'}}},
             {siteId: 's6', to: ['c11'], sent: '2026-11-23', opened: '2026-11-24', cda: {downloaded: '2026-11-24'}},
           ]},
@@ -253,7 +254,7 @@ window.FEASIBILITY_FIXTURE = {
         {id: 's24', rank: 4, name: 'Hospital Clínic del Turia', dept: 'Neumología', loc: 'Valencia, ES', pi: 'Dr. Andrés Soler', segment: 'Not selected', contacts: [{id: 'c24', name: 'Andrés Soler', title: 'Principal investigator', email: 'a.soler@clinicturia.example'}], fit: {f1: ['Meets', 'Pre-screen answer'], q1: ['Does not meet', 'Pre-screen answer: approval route not yet in place']}, comments: [], log: [], files: [], checklist: []},
       ],
       questionnaires: [
-        {id: 'r21', title: 'Pre-screen questionnaire', weeks: 4, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
+        {id: 'r21', title: 'Pre-screen questionnaire', deadline: '2026-08-31', closed: {date: '2026-09-01', by: 'Priya Example', emailed: false, open: []}, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
           cda: {files: [{name: 'Example Bio CDA for feasibility.docx', size: '52 KB'}], hold: {overview: false, documents: false, questions: false}},
           sections: [
             {id: 's1', name: 'Population', questions: [{id: 'm1', type: 'eligibility', text: 'Patients meeting each criterion in the look-back period', mode: 'per_criterion', final_row: 'Patients meeting all criteria', required: true}]},

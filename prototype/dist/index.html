@@ -1300,7 +1300,7 @@ td.code{width:38px;white-space:nowrap}
 window.FEASIBILITY_FIXTURE = {
   user: {name: 'Alex Example', email: 'alex@example.com', initials: 'AE'},
   sponsor: 'Example Bio',
-  prefs: {response: true, question: true, followup: true, declined: true, closing: true, cda: true, weekly: false, owner: true},
+  prefs: {response: true, question: true, followup: true, declined: true, deadline: true, cda: true, weekly: false, owner: true},
   today: '2026-12-09',
   // Sending needs Premium, which also brings the team. There is no third plan.
   plan: 'Premium', renews: '2027-01-01',
@@ -1403,7 +1403,8 @@ window.FEASIBILITY_FIXTURE = {
           fit: {q1: ['Meets', 'TrialAgents Intel: investigator named on 2 IPF trials in CTIS since 2021']}, comments: [], log: [], files: [], checklist: []},
       ],
       questionnaires: [
-        {id: 'r1', title: 'Full feasibility questionnaire', weeks: 3, created: '2026-11-06',
+        {id: 'r1', title: 'Full feasibility questionnaire', deadline: '2026-12-08', created: '2026-11-06',
+          extensions: [{date: '2026-12-05', by: 'Alex Example', from: '2026-12-08', to: '2026-12-18', sites: ['s4'], emailed: true}],
           instructions: 'Please answer from your own records where you can and say in a comment where you estimated. Enter counts only: never send patient-level data. The questionnaire opens fully once the CDA is final. Questions about the study are welcome until you submit.',
           attachments: [{id: 'a1', name: 'EX-310 protocol synopsis v2.0.pdf', size: '412 KB', cda: true}, {id: 'a2', name: 'EX-310 schedule of assessments.pdf', size: '96 KB', cda: true}, {id: 'a3', name: 'EX-310 study at a glance.pdf', size: '140 KB', cda: false}],
           cda: {files: [{name: 'EX-310 CDA template v1.docx', size: '58 KB'}], hold: {overview: false, documents: true, questions: true}},
@@ -1448,7 +1449,7 @@ window.FEASIBILITY_FIXTURE = {
             {siteId: 's2', to: ['c3', 'c4'], sent: '2026-11-09', opened: '2026-11-10', cda: {downloaded: '2026-11-10', returned: {date: '2026-11-17', by: 'Priya Example', side: 'sponsor', file: {name: 'CDA Costa Norte countersigned.pdf', size: '880 KB'}}, final: {date: '2026-11-18', by: 'Priya Example'}}},
             {siteId: 's3', to: ['c5', 'c6'], sent: '2026-11-09', opened: '2026-11-11', cda: {final: {date: '2026-11-16', by: 'Alex Example', note: 'Covered by the 2025 master CDA with CHU Val-de-Saône'}}},
             {siteId: 's7', to: ['c12'], sent: '2026-11-09', opened: '2026-11-10', declined: ['2026-11-12', 'We already run two IPF studies and cannot take on a third this year.'], cda: {}},
-            {siteId: 's4', to: ['c7', 'c8'], sent: '2026-11-16', opened: '2026-11-17', cda: {downloaded: '2026-11-17', returned: {date: '2026-12-01', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA EX-310 San Lorenzo firmato.pdf', size: '1.4 MB'}}}},
+            {siteId: 's4', to: ['c7', 'c8'], sent: '2026-11-16', opened: '2026-11-17', deadline: '2026-12-18', extended: '2026-12-05', cda: {downloaded: '2026-11-17', returned: {date: '2026-12-01', by: 'Giulia Ferri', side: 'site', file: {name: 'CDA EX-310 San Lorenzo firmato.pdf', size: '1.4 MB'}}}},
             {siteId: 's5', to: ['c9', 'c10'], sent: '2026-11-16', opened: '2026-11-16', cda: {downloaded: '2026-11-16', returned: {date: '2026-11-20', by: 'Sanne de Wit', side: 'site', file: {name: 'Signed CDA Amstel Longcentrum.pdf', size: '760 KB'}}, final: {date: '2026-11-23', by: 'Alex Example'}}},
             {siteId: 's6', to: ['c11'], sent: '2026-11-23', opened: '2026-11-24', cda: {downloaded: '2026-11-24'}},
           ]},
@@ -1535,7 +1536,7 @@ window.FEASIBILITY_FIXTURE = {
         {id: 's24', rank: 4, name: 'Hospital Clínic del Turia', dept: 'Neumología', loc: 'Valencia, ES', pi: 'Dr. Andrés Soler', segment: 'Not selected', contacts: [{id: 'c24', name: 'Andrés Soler', title: 'Principal investigator', email: 'a.soler@clinicturia.example'}], fit: {f1: ['Meets', 'Pre-screen answer'], q1: ['Does not meet', 'Pre-screen answer: approval route not yet in place']}, comments: [], log: [], files: [], checklist: []},
       ],
       questionnaires: [
-        {id: 'r21', title: 'Pre-screen questionnaire', weeks: 4, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
+        {id: 'r21', title: 'Pre-screen questionnaire', deadline: '2026-08-31', closed: {date: '2026-09-01', by: 'Priya Example', emailed: false, open: []}, created: '2026-07-30', instructions: 'A short pre-screen. Please count from your records for the look-back period and comment where you estimated. Counts only, no patient-level data.', attachments: [{id: 'a21', name: 'Chart review synopsis.pdf', size: '180 KB', cda: false}],
           cda: {files: [{name: 'Example Bio CDA for feasibility.docx', size: '52 KB'}], hold: {overview: false, documents: false, questions: false}},
           sections: [
             {id: 's1', name: 'Population', questions: [{id: 'm1', type: 'eligibility', text: 'Patients meeting each criterion in the look-back period', mode: 'per_criterion', final_row: 'Patients meeting all criteria', required: true}]},
@@ -1616,25 +1617,31 @@ const greet = name => p('Dear ' + E(name || 'colleague') + ',');
 const own = (c, fallback) => c.message ? (/^\s*(dear|hello|hi)\b/i.test(c.message) ? '' : greet(c.contact)) + paras(c.message) : fallback;
 const signoff = c => p('Kind regards,<br>' + E(c.user) + '<br>' + E(c.org || ''), 0);
 const cdaLine = c => c.cda ? (c.cdaWaits ? 'Included. Once it is final, it opens ' + E(c.cdaWaits) : 'Included; nothing waits for it') : '';
-const fqFacts = c => facts([['From', E(c.org || c.user) + ' · ' + E(c.user)], ['Study', E(c.project)], ['Questionnaire', E(c.questionnaire)], ['CDA', cdaLine(c)], ['Open until', c.cda && c.cdaFinalOpens ? E(c.weeks) + ' weeks from when the CDA is final' : E(c.openUntil)], ['Questions', 'Ask in the questionnaire before you submit']]);
+const fqFacts = c => facts([['From', E(c.org || c.user) + ' · ' + E(c.user)], ['Study', E(c.project)], ['Questionnaire', E(c.questionnaire)], ['CDA', cdaLine(c)], ['Deadline', E(c.openUntil)], ['Questions', 'Ask in the questionnaire before you submit']]);
 const countsNote = small('Enter counts only. Never enter or upload patient-level data.');
 
 // Each template: who receives it, when, a label, the notification category (team emails can be switched off),
 // and a render function. c is the context: org, user, userEmail, site, contact, project, questionnaire, openUntil,
-// weeks, link, message (the editable text from the app), cda, cdaWaits ('the documents and questions',
-// 'everything' or ''), cdaFinalOpens, question, answer, items…
+// previous (the deadline before an extension), outstanding (sites without an answer), answered, link,
+// message (the editable text from the app), cda, cdaWaits ('the documents and questions', 'everything' or ''),
+// cdaPending, automatic, question, answer, items…
 const T = {
   siteInvite: {audience: 'site', label: 'Invitation', when: 'You send a questionnaire to a site.', subject: c => c.org + ' invites ' + c.site + ' to a feasibility questionnaire',
-    render: c => ({eyebrow: 'Feasibility questionnaire', title: c.questionnaire, preheader: c.cda ? 'With a CDA to sign.' : 'Open until ' + c.openUntil + '.', body: own(c, greet(c.contact) + p(E(c.org) + ' invites ' + E(c.site) + ' to answer its ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong>.') + signoff(c)) + fqFacts(c) + button('Open the questionnaire', c.link) +
+    render: c => ({eyebrow: 'Feasibility questionnaire', title: c.questionnaire, preheader: 'Answers are due by ' + c.openUntil + (c.cda ? '. With a CDA to sign.' : '.'), body: own(c, greet(c.contact) + p(E(c.org) + ' invites ' + E(c.site) + ' to answer its ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong>.') + signoff(c)) + fqFacts(c) + button('Open the questionnaire', c.link) +
       small('The first time, you create a free TrialAgents account with this email address. ' + (c.cda ? 'Download the CDA there, have it signed and upload the signed copy; ' + E(c.org) + ' confirms when it is final. ' : '') + 'You can save a draft, add colleagues, comment on any question and ask questions before you submit.') + countsNote, footer: siteFooter(c)})},
   siteCdaReminder: {audience: 'site', label: 'CDA reminder', when: 'You remind a site about an unreturned CDA, or automatically after the days in Settings › App.', subject: c => 'Reminder: the CDA for ' + c.questionnaire,
     render: c => ({eyebrow: 'CDA reminder', title: 'Your CDA is waiting', preheader: 'Sign and upload the CDA to open the questionnaire.', body: own(c, greet(c.contact) + p('This is a reminder that ' + E(c.org) + '’s ' + E(c.questionnaire) + ' comes with a CDA. Once it is signed and uploaded, and ' + E(c.org) + ' has confirmed it, ' + E(c.cdaWaits || 'the questionnaire') + ' will be open to you.') + signoff(c)) + button('Open the CDA', c.link), footer: siteFooter(c)})},
   siteCdaFinal: {audience: 'site', label: 'CDA final', when: 'You mark a site’s CDA final and choose to email it (optional).', subject: c => 'CDA final: ' + c.questionnaire + ' is open',
     render: c => ({eyebrow: 'CDA final', title: c.questionnaire + ' is open', preheader: 'Everything in the questionnaire is now open to you.', body: own(c, greet(c.contact) + p('Thank you for returning the CDA. It is now final, and everything in ' + E(c.org) + '’s ' + E(c.questionnaire) + ' is open to you.') + signoff(c)) + fqFacts({...c, cda: false}) + button('Open the questionnaire', c.link) + countsNote, footer: siteFooter(c)})},
-  siteReminder: {audience: 'site', label: 'Reminder', when: 'You remind a site, or automatically before the questionnaire closes (Settings › App).', subject: c => 'Reminder: ' + c.questionnaire + ' closes ' + c.openUntil,
-    render: c => ({eyebrow: c.automatic ? 'Closing soon' : 'Reminder', title: c.questionnaire + ' closes ' + c.openUntil, preheader: 'Your answers are due ' + c.openUntil + '.', body: own(c, greet(c.contact) + p('This is a reminder that ' + E(c.org) + '’s ' + E(c.questionnaire) + ' is open until ' + E(c.openUntil) + '.' + (c.started ? ' Your draft is saved.' : '')) + signoff(c)) + fqFacts(c) + button(c.started ? 'Continue your answers' : 'Open the questionnaire', c.link), footer: siteFooter(c)})},
-  siteResend: {audience: 'site', label: 'Resent', when: 'You resend a questionnaire that was declined, expired or deactivated.', subject: c => c.questionnaire + ' from ' + c.org + ' is open again',
-    render: c => ({eyebrow: 'Questionnaire reopened', title: c.questionnaire, preheader: 'Open for ' + c.weeks + ' weeks.', body: own(c, greet(c.contact) + p(E(c.org) + ' has opened its ' + E(c.questionnaire) + ' for ' + E(c.site) + ' again.') + signoff(c)) + fqFacts(c) + button('Open the questionnaire', c.link), footer: siteFooter(c)})},
+  siteReminder: {audience: 'site', label: 'Reminder', when: 'You remind a site, or automatically 1 week and 1 day before the deadline to sites that have not submitted.', subject: c => 'Reminder: ' + c.questionnaire + ' is due ' + c.openUntil,
+    render: c => ({eyebrow: c.automatic ? 'Deadline coming up' : 'Reminder', title: c.questionnaire + ' is due ' + c.openUntil, preheader: 'Your answers are due by ' + c.openUntil + '.', body: own(c, greet(c.contact) + p('This is a reminder that your answers to ' + E(c.org) + '’s ' + E(c.questionnaire) + ' are due by <strong>' + E(c.openUntil) + '</strong>.' + (c.started ? ' Your draft is saved.' : '')) + (c.cdaPending ? p('Your CDA is not final yet. Please return the signed copy soon, so that ' + E(c.cdaWaits || 'the questionnaire') + ' can open in time.') : '') + signoff(c)) + fqFacts(c) + button(c.started ? 'Continue your answers' : 'Open the questionnaire', c.link) +
+      (c.automatic ? small('Sent automatically 1 week and 1 day before the deadline, only while you have not submitted.') : ''), footer: siteFooter(c)})},
+  siteExtended: {audience: 'site', label: 'Deadline extended', when: 'You extend the deadline, for a questionnaire or one site, or reopen a closed questionnaire, and choose to email the sites without an answer.', subject: c => c.questionnaire + ': new deadline ' + c.openUntil,
+    render: c => ({eyebrow: 'New deadline', title: c.questionnaire + ' is now due ' + c.openUntil, preheader: 'The deadline moved from ' + c.previous + ' to ' + c.openUntil + '.', body: own(c, greet(c.contact) + p(E(c.org) + ' has moved the deadline of its ' + E(c.questionnaire) + ' to <strong>' + E(c.openUntil) + '</strong>.' + (c.started ? ' Your draft is saved.' : '')) + signoff(c)) + facts([['Previous deadline', E(c.previous)], ['New deadline', '<strong>' + E(c.openUntil) + '</strong>']]) + button(c.started ? 'Continue your answers' : 'Open the questionnaire', c.link) + small('You get automatic reminders 1 week and 1 day before the new deadline.'), footer: siteFooter(c)})},
+  siteClosed: {audience: 'site', label: 'Questionnaire closed', when: 'You close a questionnaire and choose to email the sites without an answer.', subject: c => c.questionnaire + ' is closed',
+    render: c => ({eyebrow: 'Questionnaire closed', title: c.questionnaire + ' is closed', preheader: 'Answers can no longer be submitted.', body: own(c, greet(c.contact) + p(E(c.org) + ' has closed its ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong>. Thank you for your time.') + signoff(c)) + small('Answers can no longer be submitted, and your draft is not shared with ' + E(c.org) + '. ' + E(c.org) + ' may reopen it with a new deadline, and you will be emailed if it does.'), footer: siteFooter(c)})},
+  siteResend: {audience: 'site', label: 'Resent', when: 'You resend a questionnaire that a site declined or that was deactivated for it.', subject: c => c.questionnaire + ' from ' + c.org + ' is open again',
+    render: c => ({eyebrow: 'Questionnaire reopened', title: c.questionnaire, preheader: 'Answers are due by ' + c.openUntil + '.', body: own(c, greet(c.contact) + p(E(c.org) + ' has opened its ' + E(c.questionnaire) + ' for ' + E(c.site) + ' again.') + signoff(c)) + fqFacts(c) + button('Open the questionnaire', c.link), footer: siteFooter(c)})},
   siteDeactivated: {audience: 'site', label: 'Deactivated', when: 'You deactivate a questionnaire for a site.', subject: c => c.questionnaire + ' has been closed',
     render: c => ({eyebrow: 'Questionnaire closed', title: c.questionnaire + ' is closed', preheader: 'The questionnaire can no longer be opened.', body: own(c, greet(c.contact) + p(E(c.org) + ' has closed its ' + E(c.questionnaire) + ' for ' + E(c.site) + '. Thank you for your time.') + signoff(c)) + small('The link in earlier emails no longer opens the questionnaire or the CDA. ' + E(c.org) + ' may send it again later.'), footer: siteFooter(c)})},
   siteAnswer: {audience: 'site', label: 'Answer to a question', when: 'You answer a site’s question.', subject: c => 'Answer to your question: ' + c.questionnaire,
@@ -1665,8 +1672,9 @@ const T = {
     render: c => ({eyebrow: 'Site declined', title: c.site + ' declined', preheader: c.reason, body: p(E(c.site) + ' declined the ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong>.') + quote('Reason', c.reason, c.asked) + p('You can resend the questionnaire from Sites.') + button('Open Sites', c.link), footer: teamFooter(c)})},
   teamCdaReturned: {audience: 'team', category: 'cda', label: 'Signed CDA returned', when: 'A site uploads its signed CDA.', subject: c => c.site + ' returned the signed CDA',
     render: c => ({eyebrow: 'CDA returned', title: c.site + ' returned the signed CDA', preheader: 'Check it and mark it final.', body: p(E(c.returnedBy) + ' uploaded the signed CDA for ' + E(c.site) + ' (' + E(c.questionnaire) + ', <strong>' + E(c.project) + '</strong>).') + p('Check the document and mark the CDA final on Sites. Until you do, ' + (c.cdaWaits ? 'the site cannot open ' + E(c.cdaWaits) + '.' : 'it shows as Returned.')) + button('Open Sites', c.link) + small('Only a person on your team can mark a CDA final; assistants cannot.'), footer: teamFooter(c)})},
-  teamClosing: {audience: 'team', category: 'closing', label: 'Questionnaire closing', when: 'At the lead time in Settings › App, for sites that have not answered.', subject: c => c.questionnaire + ' closes ' + c.openUntil + ' for ' + c.site,
-    render: c => ({eyebrow: 'Questionnaire closing', title: c.questionnaire + ' closes ' + c.openUntil, preheader: c.site + ' has not answered yet.', body: p(E(c.site) + ' has not submitted its answers to the ' + E(c.questionnaire) + ' yet. It closes on ' + E(c.openUntil) + '.') + p('A reminder goes to the site at the same time.') + button('Open Sites', c.link), footer: teamFooter(c)})},
+  teamDeadline: {audience: 'team', category: 'deadline', label: 'Deadline passed', when: 'The day after a questionnaire’s deadline, while sites have not answered and it is not closed.', subject: c => 'Deadline passed: ' + c.questionnaire + ' (' + c.answered + ' answered)',
+    render: c => ({eyebrow: 'Deadline passed', title: 'Close or extend ' + c.questionnaire, preheader: c.answered + ' answered by the deadline of ' + c.openUntil + '.', body: p('The deadline of the ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong> was ' + E(c.openUntil) + '. ' + E(c.answered) + ' answered.') +
+      (c.outstanding?.length ? facts([['No answer yet', c.outstanding.map(E).join('<br>')]]) : '') + p('Sites can still submit late answers, marked Late, until you close the questionnaire. Extend the deadline to give them more time and new reminders, or close it.') + button('Close or extend', c.link), footer: teamFooter(c)})},
   teamWeekly: {audience: 'team', category: 'weekly', label: 'Weekly summary', when: 'Mondays, for the projects you own.', subject: c => 'Your week in TrialAgents Feasibility',
     render: c => ({eyebrow: 'Weekly summary', title: 'What needs you this week', preheader: c.items.length + ' items', body: c.items.map(([proj, rows]) => '<p style="margin:0 0 6px;color:#102018;font-size:16px;font-weight:700">' + E(proj) + '</p>' + facts(rows.map(([k, v]) => [k, E(v)]))).join('') + button('Open TrialAgents Feasibility', c.link), footer: teamFooter(c)})},
 };
@@ -1725,7 +1733,7 @@ const I = {
 // One colour and icon per kind of event, used on Overview, Sites and the site panel.
 const KIND = {questionnaire: ['#3354ac', 'questionnaires'], response: ['#14644e', 'responses'], question: ['#8538a4', 'question'], followup: ['#cd6835', 'followup'],
   assessment: ['#1f7a8c', 'assessment'], qualification: ['#5f7d2a', 'shield'], decline: ['#c8553f', 'decline'], note: ['#536478', 'note'], cda: ['#8a5a2b', 'sign'],
-  colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites']};
+  colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites'], deadline: ['#b5532f', 'calendar']};
 const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'FQ sent': '#5b7bd0', 'CDA pending': '#8a5a2b', 'FQ received': '#1f7a8c', Declined: '#b0695a', 'No response': '#8b97a3',
   'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
 const A = window.FEASIBILITY_MARKS || {ChatGPT: '', Claude: ''};
@@ -1790,9 +1798,24 @@ function holdText(fq) {
 const holdLower = fq => holdText(fq).replace(/^(?!CDA)./, ch => ch.toLowerCase());
 // What waits, as a noun phrase for sentences: 'the documents and questions', 'everything' or ''.
 const heldParts = fq => { const h = fq.cda?.hold || {}, parts = HOLD_PARTS.filter(([k]) => h[k]).map(([, l]) => l.toLowerCase()); return !parts.length ? '' : parts.length === 3 ? 'everything' : 'the ' + parts.join(' and '); };
-// The open period starts at sending, or when the CDA becomes final if the questions wait for it.
-const opensOn = (fq, rec) => fq.cda?.hold?.questions ? rec.cda?.final?.date || '' : rec.sent;
-const expiry = (fq, rec) => { const o = opensOn(fq, rec); return o ? addDays(o, fq.weeks * 7) : ''; };
+// Deadline: one date per questionnaire; a site can have a later one when the team extends it for that site only.
+// Sites without an answer are reminded 7 days and 1 day before. After the deadline, late answers are still
+// accepted until the team closes the questionnaire or extends the deadline.
+const REMINDER_DAYS = [7, 1];
+const expiry = (fq, rec) => rec?.deadline && rec.deadline > fq.deadline ? rec.deadline : fq.deadline;
+const pastDeadline = (fq, rec) => !fq.closed && !!fq.deadline && expiry(fq, rec) < D.today;
+const isLate = (fq, rec, resp) => !!resp?.submitted && resp.submitted > expiry(fq, rec);
+const defaultDeadline = () => addDays(D.today, 21);
+// Sites still expected to answer: sent, not submitted, not declined or deactivated.
+const outstanding = (p, fq) => fq.recipients.filter(rec => !rec.declined && !rec.deactivated && !respOf(p, rec.siteId)?.submitted);
+// Draft, Open, Past deadline (the questionnaire's deadline has passed and nobody has closed or extended it) or Closed.
+// Sites given a later deadline of their own stay open for that site until it passes.
+function fqState(p, fq) {
+  if (!fq.recipients.length) return 'Draft';
+  if (fq.closed) return 'Closed';
+  return fq.deadline < D.today ? 'Past deadline' : 'Open';
+}
+const FQ_STATE_CLS = {Draft: '', Open: 'info', 'Past deadline': 'warn', Closed: ''};
 function reqStatus(p, sid) {
   const x = recipientOf(p, sid);
   if (!x) return {label: 'No questionnaire', cls: 'warn'};
@@ -1800,8 +1823,9 @@ function reqStatus(p, sid) {
   if (resp?.submitted) return {label: 'Response received', cls: 'good', date: resp.submitted, fq, rec};
   if (rec.declined) return {label: 'Site declined', cls: 'risk', date: rec.declined[0], note: rec.declined[1], fq, rec};
   if (rec.deactivated) return {label: 'Deactivated', cls: '', date: rec.deactivated[0], fq, rec};
+  if (fq.closed) return {label: 'Closed', cls: '', date: fq.closed.date, fq, rec};
+  if (pastDeadline(fq, rec)) return {label: 'Past deadline', cls: 'warn', date: expiry(fq, rec), fq, rec};
   if (waits(fq, rec, 'questions')) return {label: 'Waiting for CDA', cls: 'warn', date: rec.sent, fq, rec};
-  if (expiry(fq, rec) < D.today) return {label: 'Expired', cls: '', date: expiry(fq, rec), fq, rec};
   if (resp) return {label: 'In progress', cls: 'info', date: resp.started, fq, rec};
   if (rec.opened) return {label: 'Opened', cls: 'info', date: rec.opened, fq, rec};
   return {label: 'Sent', cls: 'info', date: rec.sent, fq, rec};
@@ -1813,10 +1837,10 @@ function stageOf(p, v) {
   const s = reqStatus(p, v.id);
   if (s.label === 'Response received') return 'FQ received';
   if (s.label === 'Site declined') return 'Declined';
-  if (s.label === 'Expired' || s.label === 'Deactivated') return 'No response';
+  if (s.label === 'Closed' || s.label === 'Deactivated') return 'No response';
   return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';
 }
-const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA'].includes(s.label);
+const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA', 'Past deadline'].includes(s.label);
 const crits = p => p.scope.criteria;
 const assessOf = (p, resp) => p.assessments[resp.id] || (p.assessments[resp.id] = {});
 const verdictOf = (p, resp) => p.verdicts[resp.id];
@@ -1894,6 +1918,12 @@ function assessSummary(p, resp) {
 
 /* ---------- Activity, derived from records ---------- */
 // Each event: [date, kind, text, siteId, siteName].
+// Reminders the app sent on its own: 7 and 1 days before the site's deadline, if it had not answered, declined or been deactivated by then.
+function autoReminders(p, fq, rec) {
+  const resp = respOf(p, rec.siteId), dl = expiry(fq, rec);
+  return dl ? REMINDER_DAYS.map(n => [addDays(dl, -n), n]).filter(([d]) => d > rec.sent && d <= D.today && !(fq.closed && fq.closed.date <= d) && !(resp?.submitted && resp.submitted <= d) && !(rec.declined && rec.declined[0] <= d) && !(rec.deactivated && rec.deactivated[0] <= d)) : [];
+}
+const nextReminder = (p, fq, rec) => { const dl = expiry(fq, rec); return dl && !fq.closed && !respOf(p, rec.siteId)?.submitted && !rec.declined && !rec.deactivated ? REMINDER_DAYS.map(n => addDays(dl, -n)).find(d => d > D.today) : ''; };
 function events(p, onlySite) {
   const ev = [], vn = id => V(p, id)?.name || 'A site', want = id => !onlySite || id === onlySite;
   for (const fq of p.questionnaires) for (const rec of fq.recipients) {
@@ -1905,6 +1935,8 @@ function events(p, onlySite) {
     if (c.returned) ev.push([c.returned.date, 'cda', c.returned.side === 'sponsor' ? c.returned.by + ' uploaded the signed CDA' : 'Signed CDA uploaded by ' + c.returned.by, rec.siteId]);
     if (c.final) ev.push([c.final.date, 'cda', c.final.by + ' marked the CDA final' + (c.final.note ? ': ' + c.final.note : ''), rec.siteId]);
     if (rec.reminded) ev.push([rec.reminded, 'questionnaire', 'Reminder sent', rec.siteId]);
+    for (const [d, n] of autoReminders(p, fq, rec)) ev.push([d, 'deadline', 'Automatic reminder: ' + (n === 1 ? '1 day' : n === 7 ? '1 week' : n + ' days') + ' before the deadline', rec.siteId]);
+    if (rec.deadline && rec.deadline > fq.deadline) ev.push([rec.extended || rec.sent, 'deadline', 'Deadline extended for this site to ' + dayY(rec.deadline), rec.siteId]);
     if (rec.declined) ev.push([rec.declined[0], 'decline', 'Declined: “' + rec.declined[1] + '”', rec.siteId]);
     if (rec.deactivated) ev.push([rec.deactivated[0], 'questionnaire', 'Questionnaire deactivated', rec.siteId]);
   }
@@ -1925,6 +1957,11 @@ function events(p, onlySite) {
     for (const n of p.scope.notes) ev.push([n.date, 'note', n.by + ' added an internal note', '']);
     for (const v of p.sites) if (v.suggested) ev.push([v.suggested.date, 'site', v.suggested.by + ' suggested the site', v.id]);
     if (p.selection) ev.push([p.selection.date, 'selection', 'Selection recorded', '']);
+    for (const fq of p.questionnaires) {
+      for (const x of fq.extensions || []) if (!x.sites) ev.push([x.date, 'deadline', x.by + ' extended the deadline of ' + fq.title + ' to ' + dayY(x.to), '']);
+      if (fq.closed) ev.push([fq.closed.date, 'deadline', fq.closed.by + ' closed ' + fq.title, '']);
+      else if (fqState(p, fq) === 'Past deadline') ev.push([fq.deadline, 'deadline', 'Deadline passed: ' + fq.title, '']);
+    }
   }
   if (p.selection) for (const [o, [k, d]] of Object.entries(p.selection.notices)) if (d && want(o)) ev.push([d, 'selection', k + ' notice sent', o]);
   return ev.filter(e => e[0]).sort((a, b) => b[0].localeCompare(a[0])).map(e => [...e, e[3] ? vn(e[3]) : '']);
@@ -2011,7 +2048,8 @@ function siteActions(p, v) {
   if (!s.fq) {
     if (reqs(p).some(q => fitOf(v, q) === 'Unknown')) out.push(['Check requirements', 'data-site="' + v.id + '"']);
     if (!p.selection && p.questionnaires.length) out.push(['Send questionnaire', 'data-send-site="' + v.id + '"']);
-  } else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
+  } else if (s.label === 'Past deadline') out.push(['Extend deadline', 'data-extend="' + s.fq.id + '|' + v.id + '"'], ['Deactivate', msg('deactivate')]);
+  else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
   else if (s.label === 'Response received') {
     if (needsAssessing(p, resp)) out.push(['Assess', 'data-open-assess="' + v.id + '"']);
     out.push(['Send follow-up', 'data-open-resp="' + v.id + '" data-focus="followups"']);
@@ -2038,19 +2076,20 @@ function cdaCell(p, v) {
 function fqCell(p, v) {
   const s = reqStatus(p, v.id);
   if (!s.fq) return '<small class="muted">No questionnaire</small>';
-  const state = {Expired: ['Expired ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), '']}[s.label];
+  const state = {Closed: ['Closed ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), ''], 'Past deadline': ['Past deadline', 'warn']}[s.label];
+  const own = s.rec.deadline && s.rec.deadline > s.fq.deadline;
   return '<span class="cell-line wrap"><span class="item-name">' + E(s.fq.title) + '</span>' + link('View questionnaire', 'data-open-questionnaire="' + s.fq.id + '"') + '</span>' +
-    '<small class="row-sub">Sent ' + day(s.rec.sent) + (state ? '' : s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + '</small>' + (state ? tag(state[0], state[1]) : '');
+    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (state ? tag(state[0], state[1]) : '');
 }
 function responseCell(p, v) {
   const resp = respOf(p, v.id), s = reqStatus(p, v.id);
   if (s.label === 'Site declined') return tag('Declined', 'risk') + '<small class="row-sub">' + dayY(s.date) + (s.note ? ' · “' + E(s.note) + '”' : '') + '</small>';
   if (s.label === 'Waiting for CDA') return tag('Waiting for CDA', 'warn') + '<small class="row-sub">Questions open once the CDA is final</small>';
-  if (!resp) return s.fq && isOpen(s) ? tag('Awaiting') + '<small class="row-sub">Closes ' + day(expiry(s.fq, s.rec)) + '</small>' : '<small class="muted">—</small>';
+  if (!resp) return s.fq && isOpen(s) ? tag(s.label === 'Past deadline' ? 'Late' : 'Awaiting', s.label === 'Past deadline' ? 'warn' : '') + '<small class="row-sub">' + (s.label === 'Past deadline' ? 'Deadline was ' : 'Due ') + day(expiry(s.fq, s.rec)) + '</small>' : '<small class="muted">—</small>';
   const lk = link('View response', 'data-open-resp="' + v.id + '"');
-  if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? ' · closes ' + day(expiry(s.fq, s.rec)) : '') + '</small>';
+  if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? (s.label === 'Past deadline' ? ' · deadline was ' : ' · due ') + day(expiry(s.fq, s.rec)) : '') + '</small>';
   const of = resp.followups.filter(f => !f.a).length;
-  return '<span class="cell-line wrap">' + tag('Received', 'good') + lk + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
+  return '<span class="cell-line wrap">' + tag('Received', 'good') + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + lk + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
 }
 function estimateCell(p, v) {
   const resp = respOf(p, v.id);
@@ -2096,7 +2135,7 @@ function renderProjects() {
 /* ---------- Overview: assembled from records only ---------- */
 function fqBar(p, fq) {
   const n = k => fq.recipients.filter(rec => reqStatus(p, rec.siteId).label === k).length;
-  return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Site declined'), 'n'], [n('Expired') + n('Deactivated'), 'x']], '');
+  return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Past deadline'), 'p'], [n('Site declined'), 'n'], [n('Closed') + n('Deactivated'), 'x']], '');
 }
 function projectionPanel(p) {
   const d = p.scope.design, retro = p.scope.period?.kind === 'lookback';
@@ -2109,26 +2148,27 @@ function projectionPanel(p) {
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openSQ(p), of = openFollow(p), cf = cdaToFinalise(p);
   const statuses = p.sites.map(v => [v, reqStatus(p, v.id)]), withReq = statuses.filter(([, s]) => s.fq);
-  const open = statuses.filter(([, s]) => isOpen(s)), nextExp = open.map(([, s]) => expiry(s.fq, s.rec)).filter(Boolean).sort()[0];
+  const open = statuses.filter(([, s]) => isOpen(s)), nextExp = open.map(([, s]) => expiry(s.fq, s.rec)).filter(d => d && d >= D.today).sort()[0], late = p.questionnaires.filter(fq => fqState(p, fq) === 'Past deadline');
   const withCda = withReq.filter(([, s]) => s.fq.cda && !s.rec.declined), finals = withCda.filter(([, s]) => cdaStatus(s.fq, s.rec) === 'Final').length;
   const assessed = subs.length - toAssess.length, nextMs = p.scope.milestones.find(m => m.date >= D.today);
   const kpi = (k, label, value, sub, pct) => '<div class="kpi" style="--k:' + KIND[k][0] + '"><div class="kpi-head">' + kindIcon(k) + '<small>' + label + '</small></div><strong>' + value + '</strong>' + (pct != null ? meter(pct, KIND[k][0]) : '') + '<small class="kpi-sub">' + sub + '</small></div>';
   const kpis = '<div class="kpis">' +
-    kpi('response', 'Responses received', subs.length + '<span> of ' + withReq.length + '</span>', open.length ? plural(open.length, 'questionnaire') + ' open' + (nextExp ? ' · first closes ' + day(nextExp) : '') : 'No questionnaires open', withReq.length ? subs.length / withReq.length * 100 : 0) +
+    kpi('response', 'Responses received', subs.length + '<span> of ' + withReq.length + '</span>', open.length ? plural(open.length, 'site') + ' still answering' + (late.length ? ' · deadline passed' : nextExp ? ' · next deadline ' + day(nextExp) : '') : 'No questionnaires open', withReq.length ? subs.length / withReq.length * 100 : 0) +
     kpi('cda', 'CDAs final', withCda.length ? finals + '<span> of ' + withCda.length + '</span>' : '—', cf.length ? plural(cf.length, 'signed CDA') + ' waiting for you' : withCda.length ? 'None waiting for you' : 'No questionnaire with a CDA', withCda.length ? finals / withCda.length * 100 : null) +
     kpi('assessment', 'Responses assessed', assessed + '<span> of ' + subs.length + '</span>', toAssess.length ? toAssess.length + ' to assess' : subs.length ? 'All assessed' : 'Nothing to assess yet', subs.length ? assessed / subs.length * 100 : 0) +
     kpi('milestone', 'Next milestone', nextMs ? daysTo(nextMs.date) + '<span> days</span>' : '—', nextMs ? E(nextMs.text) + ' · ' + dayY(nextMs.date) : 'No upcoming milestones') + '</div>';
   const attention = [
+    ...late.map(fq => { const o = outstanding(p, fq); return ['deadline', fq.deadline, '', 'Deadline passed: ' + fq.title, submitted(p, fq.id).length + ' of ' + fq.recipients.length + ' sites answered' + (o.length ? ' · no answer yet from ' + o.map(r => V(p, r.siteId).name + (pastDeadline(fq, r) ? '' : ' (until ' + day(expiry(fq, r)) + ')')).join(', ') : '') + ' · close it or extend the deadline', link('Extend', 'data-extend="' + fq.id + '"') + link('Close', 'data-close-fq="' + fq.id + '"')]; }),
     ...oc.map(([r, c]) => ['question', c.date, r.siteId, 'Site question', c.q, link('Answer', 'data-open-resp="' + r.siteId + '" data-focus="site-questions"')]),
     ...cf.map(([fq, rec]) => ['cda', rec.cda.returned.date, rec.siteId, 'Signed CDA returned', (rec.cda.returned.side === 'sponsor' ? 'Uploaded by ' : 'Uploaded by the site · ') + rec.cda.returned.by + ' · ' + holdLower(fq), link('Mark final', 'data-cda-final="' + rec.siteId + '"')]),
     ...toAssess.map(r => { const u = unassessed(p, r).length; return ['assessment', r.submitted, r.siteId, 'Response to assess', (u ? u + ' of ' + crits(p).length + ' criteria not rated' : 'All criteria rated') + (verdictOf(p, r)?.[0] ? '' : ' · no overall verdict'), link('Assess', 'data-open-assess="' + r.siteId + '"')]; }),
     ...of.map(([r, f]) => ['followup', f.date, r.siteId, 'Follow-up awaiting reply', f.q, link('View', 'data-open-resp="' + r.siteId + '" data-focus="followups"')]),
-    ...open.filter(([v, s]) => !respOf(p, v.id)?.submitted && cdaStatus(s.fq, s.rec) !== 'Returned').map(([v, s]) => s.label === 'Waiting for CDA'
+    ...open.filter(([v, s]) => s.label !== 'Past deadline' && !respOf(p, v.id)?.submitted && cdaStatus(s.fq, s.rec) !== 'Returned').map(([v, s]) => s.label === 'Waiting for CDA'
       ? ['cda', s.rec.cda?.downloaded || s.rec.sent, v.id, 'CDA not returned', 'Sent ' + day(s.rec.sent) + (s.rec.cda?.downloaded ? ' · downloaded ' + day(s.rec.cda.downloaded) : ' · not downloaded'), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]
-      : ['questionnaire', s.date, v.id, 'No response yet', s.fq.title + ' · ' + s.label.toLowerCase() + ' · closes ' + day(expiry(s.fq, s.rec)), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]),
+      : ['questionnaire', s.date, v.id, 'No response yet', s.fq.title + ' · ' + s.label.toLowerCase() + ' · due ' + day(expiry(s.fq, s.rec)), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]),
     ...statuses.filter(([v, s]) => !s.fq && ['Shortlist', 'Pre-selected'].includes(v.segment) && !p.selection).map(([v]) => ['questionnaire', '', v.id, 'No questionnaire sent', 'Stage: ' + v.segment, link('Send questionnaire', 'data-send-site="' + v.id + '"')]),
   ];
-  const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + siteName(p, vid) + ' <span class="muted">·</span> ' + E(w) + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
+  const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + (vid ? siteName(p, vid) + ' <span class="muted">·</span> ' + E(w) : '<span class="item-name">' + E(w) + '</span>') + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
   const segs = SEGMENTS.map(sg => [sg, p.sites.filter(v => stageOf(p, v) === sg)]).filter(([, vs]) => vs.length);
   const segPanel = segs.length ? '<div class="pad" style="padding-top:0"><span class="seg-bar">' + segs.map(([sg, vs]) => '<i style="flex:' + vs.length + ';background:' + SEG_COLOR[sg] + '" title="' + sg + ': ' + vs.length + '"></i>').join('') + '</span>' +
     segs.map(([sg, vs]) => '<div class="seg-row">' + segDot(sg) + '<span class="seg-name">' + E(sg) + '</span><span class="seg-n">' + vs.length + '</span><span class="seg-sites">' + vs.map(v => siteName(p, v.id)).join(', ') + '</span></div>').join('') + '</div>' : '<p class="pad">No sites yet.</p>';
@@ -2200,7 +2240,7 @@ function siteDrawer(sid) {
   const p = P(), v = V(p, sid), s = reqStatus(p, sid);
   const fitRows = reqs(p).map(q => { const [val, src] = v.fit?.[q.id] || ['Unknown', '']; return '<div class="assess-row"><span>' + E(q.text) + ' ' + levelTag(q.level) + '<small class="row-sub">' + (src ? E(src) : 'No source yet') + '</small></span><select class="mark mark-' + val.split(' ')[0] + '" data-fit="' + sid + ':' + q.id + '" aria-label="Requirement">' + FIT.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>'; }).join('');
   const progress = '<div class="progress-grid"><span class="label">Latest update</span><span>' + latestCell(p, v) + '</span><span class="label">Actions</span><span>' + actionsCell(p, v) + '</span>' +
-    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) && expiry(s.fq, s.rec) ? '<small class="row-sub">Open until ' + dayY(expiry(s.fq, s.rec)) + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
+    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
   const comments = (v.comments || []).map(c => '<div class="note-entry">' + meta(c.by, c.date) + '<p>' + E(c.text) + '</p></div>').join('') || '<p class="muted" style="font-size:14px">No comments yet.</p>';
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Sent: 'questionnaire', Received: 'response'}[k] || (KIND[String(k).toLowerCase()] ? String(k).toLowerCase() : 'note'));
   const log = [...events(p, sid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
@@ -2225,18 +2265,28 @@ function siteDrawer(sid) {
 function statChips(p, fq) {
   if (!fq.recipients.length) return tag('Draft, not sent');
   const n = k => fq.recipients.filter(rec => reqStatus(p, rec.siteId).label === k).length;
-  const parts = [['Response received', 'received', 'good'], ['In progress', 'in progress', 'info'], ['Opened', 'opened', 'info'], ['Waiting for CDA', 'waiting for CDA', 'warn'], ['Sent', 'not opened', ''], ['Site declined', 'declined', 'risk'], ['Expired', 'expired', ''], ['Deactivated', 'deactivated', '']].filter(([k]) => n(k));
+  const parts = [['Response received', 'received', 'good'], ['In progress', 'in progress', 'info'], ['Opened', 'opened', 'info'], ['Waiting for CDA', 'waiting for CDA', 'warn'], ['Sent', 'not opened', ''], ['Past deadline', 'past deadline', 'warn'], ['Site declined', 'declined', 'risk'], ['Closed', 'closed without an answer', ''], ['Deactivated', 'deactivated', '']].filter(([k]) => n(k));
   return '<span class="chips"><span class="chip-stat total">' + plural(fq.recipients.length, 'site') + '</span>' + parts.map(([k, l, c]) => '<span class="chip-stat ' + c + '"><i></i>' + n(k) + ' ' + l + '</span>').join('') + '</span>';
 }
-const fqSub = fq => plural(fq.sections.length, 'section') + ' · ' + plural(allQs(fq).length, 'question') + ' · open ' + fq.weeks + ' weeks · ' + holdText(fq);
+const fqSub = fq => plural(fq.sections.length, 'section') + ' · ' + plural(allQs(fq).length, 'question') + ' · deadline ' + dayY(fq.deadline) + ' · ' + holdText(fq);
+const deadlineActions = (p, fq, asLinks) => { const st = fqState(p, fq), b = asLinks ? (l, a) => link(l, a) : (l, a) => '<button type="button" ' + a + '>' + l + '</button>';
+  return st === 'Closed' ? b('Reopen', 'data-extend="' + fq.id + '"') : st === 'Draft' ? '' : b('Extend deadline', 'data-extend="' + fq.id + '"') + b('Close', 'data-close-fq="' + fq.id + '"'); };
+function deadlineBanner(p, fq) {
+  const st = fqState(p, fq), o = outstanding(p, fq), n = submitted(p, fq.id).length;
+  if (st === 'Past deadline') return '<div class="banner warn"><span><strong>The deadline passed on ' + dayY(fq.deadline) + '.</strong> ' + n + ' of ' + plural(fq.recipients.length, 'site') + ' answered' + (o.length ? '; ' + o.length + ' have not. Sites can still submit late until you close the questionnaire or extend the deadline.' : '. Close the questionnaire to finish collecting.') + '</span><span class="example-actions"><button type="button" data-extend="' + fq.id + '">Extend deadline</button><button type="button" class="primary" data-close-fq="' + fq.id + '">Close questionnaire</button></span></div>';
+  if (st === 'Closed') return '<div class="banner info"><span><strong>Closed ' + dayY(fq.closed.date) + '</strong> by ' + E(fq.closed.by) + '. ' + n + ' of ' + plural(fq.recipients.length, 'site') + ' answered. Sites without an answer can no longer open it.</span><button type="button" data-extend="' + fq.id + '">Reopen with a new deadline</button></div>';
+  if (st === 'Open') { const ext = fq.recipients.filter(r => r.deadline && r.deadline > fq.deadline).length;
+    return '<div class="banner info"><span>Deadline <strong>' + dayY(fq.deadline) + '</strong>, in ' + plural(daysTo(fq.deadline), 'day') + (ext ? ' · ' + plural(ext, 'site') + ' with a later deadline' : '') + '. Sites without an answer are reminded 1 week and 1 day before.</span></div>'; }
+  return '';
+}
 function renderQuestionnaires(p) {
   if (S.building) return renderBuilder(p);
   if (S.qId) return renderQuestionnaire(p, Q(p, S.qId));
   const head = title('Questionnaires', '<button class="primary" data-new-questionnaire>＋ New questionnaire</button>') + (canSend() ? '' : '<div class="banner info"><span>You are on the Free plan. Draft and preview questionnaires freely; sending them to sites needs Premium.</span><button type="button" data-settings-go="Billing">See plans</button></div>');
   if (!p.questionnaires.length) return head + '<section class="panel empty-panel"><div><h2>Prepare your first questionnaire</h2><p>A questionnaire has an overview taken from the scope, optional instructions, an optional CDA and sections of questions: patients per eligibility criterion, grids for facilities or variables, a budget and any other question. Send it to a group of sites; each site receives one questionnaire in a project.</p></div><div class="example-actions"><button class="primary" data-new-questionnaire>New questionnaire</button></div>' + assistants('Draft in', 'questionnaire') + '</section>';
-  const cols = 'grid-template-columns: minmax(280px, 1.8fr) minmax(300px, 2fr) 110px 220px;';
-  const rows = p.questionnaires.map(fq => row(cols, ['<button type="button" class="item-link" data-open-questionnaire="' + fq.id + '">' + E(fq.title) + '</button><small class="row-sub">' + fqSub(fq) + (fq.from ? ' · copy of ' + E(fq.from) : '') + '</small>', statChips(p, fq), when(fq.created), '<span class="inline-actions">' + (fq.recipients.length ? link('Duplicate', 'data-duplicate="' + fq.id + '"') + link('Send to more sites', 'data-send="' + fq.id + '"') : link('Edit', 'data-build="' + fq.id + '"') + link('Send', 'data-send="' + fq.id + '"')) + '</span>']));
-  return head + list(cols, ['Questionnaire', 'Sites', 'Created', ''], rows, 900) + '<p class="muted small-note">Remind, resend or deactivate a questionnaire for one site, mark CDAs final and open responses from Sites.</p>';
+  const cols = 'grid-template-columns: minmax(280px, 1.8fr) minmax(300px, 2fr) 150px 260px;';
+  const rows = p.questionnaires.map(fq => row(cols, ['<button type="button" class="item-link" data-open-questionnaire="' + fq.id + '">' + E(fq.title) + '</button><small class="row-sub">' + fqSub(fq) + (fq.from ? ' · copy of ' + E(fq.from) : '') + '</small>', statChips(p, fq), (fq.deadline ? dayY(fq.deadline) : '—') + (fqState(p, fq) !== 'Draft' ? '<small class="row-sub">' + tag(fqState(p, fq), FQ_STATE_CLS[fqState(p, fq)]) + '</small>' : ''), '<span class="inline-actions">' + (fq.recipients.length ? (fqState(p, fq) === 'Open' ? '' : deadlineActions(p, fq, true)) + link('Duplicate', 'data-duplicate="' + fq.id + '"') + (fq.closed ? '' : link('Send to more sites', 'data-send="' + fq.id + '"')) : link('Edit', 'data-build="' + fq.id + '"') + link('Send', 'data-send="' + fq.id + '"')) + '</span>']));
+  return head + list(cols, ['Questionnaire', 'Sites', 'Deadline', ''], rows, 900) + '<p class="muted small-note">Remind, resend or deactivate a questionnaire for one site, mark CDAs final and open responses from Sites.</p>';
 }
 // The overview every site sees, built from the scope and contact. lockedDocs hides files that wait for the CDA.
 function overviewSection(p, fq, lockedDoc) {
@@ -2244,7 +2294,7 @@ function overviewSection(p, fq, lockedDoc) {
   const crit = b.eligibility.map(c => '<span class="crit-line"><span class="code">' + critCode(c) + '</span> ' + E(c.text) + '</span>').join('');
   return '<dl class="details">' + dl('From', E(org()) + ' · ' + E(p.owner) + (m ? ' · <a href="#">' + E(m.email) + '</a>' : '')) + dl('Study', E(p.name) + '<br><span class="muted">' + E(b.summary) + '</span>') +
     dl('Design', E(designLine(d))) + dl('Indication', E(d.indication) + '<br><span class="muted">' + E(d.population) + '</span>') + dl('Target', E(d.target) + ' patients at ' + E(d.sites) + ' sites · ' + E(d.countries)) +
-    dl('Timeline', b.milestones.map(x => E(x.text) + ' · ' + dayY(x.date)).join('<br>') + (b.milestones.length ? '<br>' : '') + '<span class="muted">Responses are due ' + fq.weeks + ' weeks after the questionnaire ' + (fq.cda?.hold?.questions ? 'opens fully, once the CDA is final' : 'is sent') + '.</span>') +
+    dl('Timeline', b.milestones.map(x => E(x.text) + ' · ' + dayY(x.date)).join('<br>') + (b.milestones.length ? '<br>' : '') + '<span class="muted">Answers are due by ' + dayY(fq.deadline) + '.</span>') +
     dl('Eligibility', crit || '—') + dl('Counting period', E(periodText(b))) +
     dl('Facilities', b.facilities.map(q => E(q.text) + ' ' + levelTag(q.level)).join('<br>') || '—') + dl('Qualifications', b.qualifications.map(q => E(q.text) + ' ' + levelTag(q.level)).join('<br>') || '—') +
     (b.variables.length ? dl('Variables', b.variables.map(x => E(x.text)).join('<br>')) : '') + dl('Files', fileChips(fq.attachments, lockedDoc) || '—') + '</dl>';
@@ -2276,8 +2326,8 @@ function renderQuestionnaire(p, fq) {
   const body = S.qTab === 'overview' ? panel('', '<p class="pad muted" style="padding-bottom:0;font-size:14px">Filled in from the project scope and contact.</p>' + overviewSection(p, fq)) : S.qTab === 'instructions' ? panel('', '<p class="pad">' + E(fq.instructions) + '</p>') : S.qTab === 'cda' ? panel('', cdaOverview(fq))
     : panel('', fq.sections[idx].questions.map((q, i) => '<div class="qa"><div class="q"><span class="qn">' + (offset + i + 1) + '</span><span>' + E(q.text) + (q.required ? '' : ' <small class="muted">(optional)</small>') + '<small class="type-line">' + E(typeLine(p, q)) + '</small>' + (q.type === 'eligibility' || q.type === 'grid' ? rowsPreview(p, q) : '') + '</span></div></div>').join(''));
   const sent = fq.recipients.length;
-  const actions = '<button data-preview-supplier>Preview as site</button>' + (sent ? '<button data-duplicate="' + fq.id + '">Duplicate</button><button class="primary" data-send="' + fq.id + '">Send to more sites</button>' : '<button data-build="' + fq.id + '">Edit</button><button class="primary" data-send="' + fq.id + '">Send</button>');
-  return title(E(fq.title), actions, fqSub(fq), '<button class="link crumb" data-back-questionnaires>Questionnaires</button>') + '<div class="sub-chips">' + statChips(p, fq) + '</div>' + intel(tabStrip(tabs, S.qTab, 'data-q-tab') + '<div style="margin-top:16px">' + body + '</div>') + (sent ? '<p class="muted small-note">A sent questionnaire is not changed. Ask sites further questions with follow-ups on their response.</p>' : '');
+  const actions = '<button data-preview-supplier>Preview as site</button>' + (sent ? (fqState(p, fq) === 'Open' ? deadlineActions(p, fq) : '') + '<button data-duplicate="' + fq.id + '">Duplicate</button>' + (fq.closed ? '' : '<button class="primary" data-send="' + fq.id + '">Send to more sites</button>') : '<button data-build="' + fq.id + '">Edit</button><button class="primary" data-send="' + fq.id + '">Send</button>');
+  return title(E(fq.title), actions, fqSub(fq), '<button class="link crumb" data-back-questionnaires>Questionnaires</button>') + '<div class="sub-chips">' + statChips(p, fq) + '</div>' + deadlineBanner(p, fq) + intel(tabStrip(tabs, S.qTab, 'data-q-tab') + '<div style="margin-top:16px">' + body + '</div>') + (sent ? '<p class="muted small-note">A sent questionnaire is not changed. Ask sites further questions with follow-ups on their response.</p>' : '');
 }
 const rowsPreview = (p, q) => '<span class="rows-preview">' + (q.type === 'eligibility' ? eligRows(p, q) : gridRows(p, q)).map(r => '<span>' + (r.code ? '<b>' + r.code + '</b> ' : '') + E(r.text) + '</span>').join('') + '</span>';
 
@@ -2325,12 +2375,12 @@ function renderBuilder(p) {
     const start = [];
     if (p.scope.eligibility.length) start.push({id: 's1', name: 'Patient population', questions: [{id: 'n1', type: 'eligibility', text: 'How many patients would meet each criterion?', mode: 'funnel', lead_rows: [], final_row: 'Patients meeting all criteria', required: true}]});
     if (p.scope.facilities.length) start.push({id: 's2', name: 'Facilities and equipment', questions: [{id: 'n2', type: 'grid', text: 'Which of these do you have?', rows_from: 'facilities', columns: [{id: 'av', text: 'Availability', type: 'choice', options: ['On site', 'Through a partner', 'Not available']}, {id: 'dt', text: 'Details', type: 'text', required: false}], required: true}]});
-    S.draft = mode === 'edit' ? structuredClone(src) : {id: 'draft', title: src ? src.title + ' (copy)' : 'New questionnaire', weeks: src ? src.weeks : 3, instructions: src ? src.instructions : '', attachments: src ? structuredClone(src.attachments) : [], cda: src?.cda ? structuredClone(src.cda) : null, from: src?.title, recipients: [],
+    S.draft = mode === 'edit' ? structuredClone(src) : {id: 'draft', title: src ? src.title + ' (copy)' : 'New questionnaire', deadline: src && src.deadline > D.today ? src.deadline : defaultDeadline(), instructions: src ? src.instructions : '', attachments: src ? structuredClone(src.attachments) : [], cda: src?.cda ? structuredClone(src.cda) : null, from: src?.title, recipients: [],
       sections: src ? structuredClone(src.sections) : start.length ? start : [{id: 's1', name: 'Section 1', questions: [{id: 'n1', type: 'long_text', text: '', required: true}]}]};
   }
   const d = S.draft;
   return title(mode === 'edit' ? 'Edit draft questionnaire' : mode === 'dup' ? 'Duplicate questionnaire' : 'New questionnaire', '', mode === 'dup' ? 'A new questionnaire based on ' + E(d.from) + ', for sites that do not have one in this project yet.' : 'Nothing is sent until you choose sites.', '<button class="link crumb" data-cancel-build>Questionnaires</button>') +
-    panel('Questionnaire', '<div class="pad" style="padding-top:0"><div class="grid"><label class="field">Name<input data-d="title" value="' + E(d.title) + '"></label><label class="field">Open for<select data-d="weeks">' + [2, 3, 4, 6, 8].map(w => '<option value="' + w + '"' + (w === d.weeks ? ' selected' : '') + '>' + w + ' weeks' + (d.cda?.hold?.questions ? ' after the CDA is final' : ' after sending') + '</option>').join('') + '</select></label></div></div>') +
+    panel('Questionnaire', '<div class="pad" style="padding-top:0"><div class="grid"><label class="field">Name<input data-d="title" value="' + E(d.title) + '"></label><label class="field">Deadline<input type="date" data-d="deadline" min="' + D.today + '" value="' + E(d.deadline) + '"><small class="muted">Sites without an answer are reminded 1 week and 1 day before. You can extend it, for everyone or one site.</small></label></div></div>') +
     panel('Overview <span class="tag">Filled in automatically</span>', '<div class="pad" style="padding-top:0"><p style="margin:0 0 10px;font-size:14px">Built from Scope: the study, contact (' + E(p.owner) + '), design, ' + plural(p.scope.eligibility.length, 'eligibility criterion', 'eligibility criteria') + ', the counting period, ' + plural(p.scope.facilities.length, 'facility', 'facilities') + ', ' + plural(p.scope.qualifications.length, 'qualification') + (p.scope.variables.length ? ', ' + plural(p.scope.variables.length, 'variable') : '') + ' and ' + plural(p.scope.milestones.length, 'milestone') + '. ' + link('Edit in Scope', 'data-nav="scope"') + '</p><h3 class="sub-h">Files for sites</h3>' + fileChips(d.attachments, a => d.cda?.hold?.documents && a.cda !== false) + '<label class="field">Add files<input type="file" multiple data-attach-file></label></div>') +
     cdaEditor(d) +
     (d.instructions || S.showInstructions ? panel('Instructions <span class="tag">Optional</span>', '<div class="pad" style="padding-top:0"><textarea class="note-input" rows="3" data-d="instructions" placeholder="How to respond, who should fill it in, deadline for questions, counts only">' + E(d.instructions) + '</textarea><div style="margin-top:8px">' + link('Remove instructions', 'data-remove-instructions') + '</div></div>') : '<div class="add-row"><button type="button" data-add-instructions>＋ Add instructions</button><small class="muted">Optional: how to respond, who should fill it in, question deadline.</small></div>') +
@@ -2535,12 +2585,16 @@ function auditLog() {
   for (const p of D.projects) {
     const vn = id => V(p, id)?.name || id;
     for (const fq of p.questionnaires) for (const rec of fq.recipients) {
-      add(rec.sent, D.user.name, rec.resent ? 'Resent questionnaire' : 'Sent questionnaire', fq.title + ' · ' + vn(rec.siteId), {project: p.name, questionnaire: fq.title, site: vn(rec.siteId), weeks: fq.weeks, cda: holdText(fq)});
+      add(rec.sent, D.user.name, rec.resent ? 'Resent questionnaire' : 'Sent questionnaire', fq.title + ' · ' + vn(rec.siteId), {project: p.name, questionnaire: fq.title, site: vn(rec.siteId), deadline: expiry(fq, rec), cda: holdText(fq)});
       add(rec.reminded, D.user.name, 'Sent reminder', fq.title + ' · ' + vn(rec.siteId), {site: vn(rec.siteId)});
       const c = rec.cda || {};
       if (c.returned?.side === 'sponsor') add(c.returned.date, c.returned.by, 'Uploaded signed CDA', vn(rec.siteId), {file: c.returned.file?.name});
       if (c.final) add(c.final.date, c.final.by, 'Marked CDA final', vn(rec.siteId), {note: c.final.note || '', document: c.returned?.file?.name || 'none'});
       if (rec.deactivated) add(rec.deactivated[0], D.user.name, 'Deactivated questionnaire', fq.title + ' · ' + vn(rec.siteId), {site: vn(rec.siteId)});
+    }
+    for (const fq of p.questionnaires) {
+      for (const x of fq.extensions || []) add(x.date, x.by, x.reopened ? 'Reopened questionnaire' : 'Extended deadline', fq.title + (x.sites ? ' · ' + x.sites.map(vn).join(', ') : ''), {from: x.from, to: x.to, emailed: !!x.emailed});
+      if (fq.closed) add(fq.closed.date, fq.closed.by, 'Closed questionnaire', fq.title, {withoutAnswer: fq.closed.open || [], emailed: !!fq.closed.emailed});
     }
     for (const sp of p.responses) {
       for (const c of sp.siteQuestions) if (c.a) add(c.aDate, c.aBy, 'Answered site question', vn(sp.siteId), {question: c.q});
@@ -2560,7 +2614,7 @@ function renderSettings() {
   let body = '';
   if (tab === 'Personal' || tab === 'Support') body = '<div class="acct">' + (window.FEASIBILITY_ACCOUNT?.[tab] || '') + '</div>';
   if (tab === 'App') body = panel('Sender name', '<form class="pad gearform" data-save-sender>' + field('Organization name', '<input name="org" data-org-name value="' + E(D.sponsor || '') + '" placeholder="' + E(D.user.name) + '">') + '<p class="muted mail-from" data-from-line>Emails come from <strong>' + E(MAIL().senderName(D.sponsor, D.user.name)) + '</strong> &lt;' + MAIL().ADDRESS + '&gt;. Without an organization name, your name is used.</p><button class="primary">Save sender name</button></form>') + panel('Questionnaire defaults', '<form class="pad gearform" data-save-settings>' + field('Currency', '<select>' + opts(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY'].map(x => [x, x]), 'EUR') + '</select>') + field('Date format', '<select>' + opts([['short', '23 Nov'], ['dmy', 'DD/MM/YYYY'], ['mdy', 'MM/DD/YYYY'], ['iso', 'YYYY-MM-DD']], 'short') + '</select>') +
-      field('Questionnaires open for (weeks)', '<input type="number" min="1" value="3">') + field('Remind sites before a questionnaire closes (days)', '<input type="number" min="0" value="2">') + field('Remind sites about an unreturned CDA after (days)', '<input type="number" min="0" value="7">') + '<button class="primary">Save settings</button></form>') +
+      field('Default deadline (weeks after you create a questionnaire)', '<input type="number" min="1" value="3">') + '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Sites without an answer are reminded automatically 1 week and 1 day before the deadline. When it passes, the project owner is notified to close the questionnaire or extend the deadline.</p>' + field('Remind sites about an unreturned CDA after (days)', '<input type="number" min="0" value="7">') + '<button class="primary">Save settings</button></form>') +
     '<div class="assistant-settings-cards">' + ['ChatGPT', 'Claude'].map(n => panel(n, '<div class="pad"><p>Connect to use Feasibility inside ' + n + '. With your permission, ' + n + ' can draft a scope from a synopsis, build questionnaires, find sites with TrialAgents Intel or from your own lists, draft ratings for you to review and save custom views. You approve anything sent to sites; only you can mark a CDA final.</p>' + assistantButton(n, 'Connect to') + '</div>')).join('') + '</div>';
   if (tab === 'Team') {
     const invite = teamPlan() ? '<form class="pad gearform" data-invite>' + field('Email', '<input type="email" required>') + field('Access', '<select><option>Editor</option><option>Read only</option></select>') + '<div class="composer-row">' + emailPreviewLink('teamInvite') + '<button class="primary">Send invitation</button></div></form>'
@@ -2608,10 +2662,10 @@ function supCda(fq, rec, final) {
 function renderSupplier() {
   const p = SUP, v = V(p, SUP_SITE), {fq, rec} = recipientOf(p, SUP_SITE), resp = respOf(p, SUP_SITE) || {siteQuestions: [], comments: {}, draft: {}};
   const final = S.sup.cdaFinal || cdaStatus(fq, rec) === 'Final', held = part => !!fq.cda?.hold?.[part] && !final;
-  const close = final ? addDays(rec.cda?.final?.date || D.today, fq.weeks * 7) : expiry(fq, rec), who = contact(p, v.contacts[0].id);
+  const close = expiry(fq, rec), past = pastDeadline(fq, rec), shut = !!fq.closed && !S.sup.submitted, who = contact(p, v.contacts[0].id);
   const bar = '<div class="preview-bar">' + i15(I.eye) + '<span>Site preview: what ' + E(v.name) + ' sees' + (S.sup.step === 'signin' ? ' the first time it opens the link' : '') + '.</span>' + (S.sup.step === 'signin' ? '' : link(S.sup.cdaFinal ? 'Show before the CDA is final' : 'Show after the CDA is final', 'data-sup-cda-toggle') + link('Show first sign-in', 'data-sup-first')) + '<button type="button" class="primary" data-return-app>' + i15(I.back) + ' Return to app</button></div>';
   if (S.sup.step === 'signin') return bar + '<div class="supplier-content"><section class="panel signin"><div class="pad"><h2 style="font-size:20px">' + E(fq.title) + '</h2><p>' + E(org()) + ' invited ' + E(v.name) + ' to a feasibility questionnaire for a ' + E(designLine(p.scope.design).toLowerCase()) + ' study in ' + E(p.scope.design.indication.toLowerCase()) + '.' + (fq.cda ? ' It comes with a CDA: ' + E(holdLower(fq)) + '.' : '') + ' Create a TrialAgents Feasibility account to open it. Returning users sign in with the same link.</p></div><form class="pad" style="padding-top:0" data-sup-signin><label class="field">Work email<input type="email" value="' + E(who.email) + '" readonly></label><label class="field">Password<input type="password" value="example-password"></label><div class="grid"><label class="field">Full name<input value="' + E(who.name) + '"></label><label class="field">Title<input value="' + E(who.title) + '"></label></div><label class="field">Institution<input value="' + E(v.name) + '"></label><div class="save" style="position:static;box-shadow:none"><button type="button" class="text-link" data-sup-existing>I already have an account</button><button type="submit" class="primary">Create account and open</button></div></form></section></div>';
-  const done = S.sup.submitted, declined = S.sup.declined;
+  const done = S.sup.submitted || shut, declined = S.sup.declined;
   const tabs = [['overview', 'Overview', '', held('overview')], ...(fq.instructions ? [['instructions', 'Instructions']] : []), ...(fq.cda ? [['cda', 'CDA']] : []), ...fq.sections.map(s => [s.id, s.name, '', held('questions')]), ['questions', 'Questions', resp.siteQuestions.length || '']];
   if (!tabs.some(t => t[0] === S.sup.tab)) S.sup.tab = 'overview';
   let body = '';
@@ -2630,26 +2684,27 @@ function renderSupplier() {
         '<button type="button" class="icon-btn' + (cm ? ' on' : '') + '" title="Add a comment" aria-expanded="' + !!cm + '" data-q-comment="' + q.id + '"' + dis + '>' + icon(I.comment) + '<span class="sr">Add a comment</span></button></span></div>' +
         '<div class="vq-input">' + inputFor(p, q, resp.draft?.[q.id], done) + '<div class="q-files" id="qf-' + q.id + '"></div><label class="q-comment" id="qc-' + q.id + '"' + (cm ? '' : ' hidden') + '><span class="label">Comment</span><textarea rows="2" placeholder="Add context for ' + E(org()) + ', for example an assumption behind your answer or why the question does not fit your site"' + dis + '>' + E(cm) + '</textarea></label></div></div>'; }).join(''));
   }
-  const dock = declined ? '' : '<div class="workspace-access-dock"><div class="workspace-access workspace-access-docked"><p>' + (done ? 'Submitted ' + dayY(D.today) : held('questions') ? 'The questions open once the CDA is final' : 'Draft saved · open until ' + dayY(close)) + '</p><button type="button" data-sup-submit' + (done || held('questions') ? ' disabled' : '') + '>' + (done ? 'Submitted' : 'Submit response') + '</button></div></div>';
-  return bar + intel('<div class="supplier-content"><h2 class="combined-table-title">' + E(fq.title) + '</h2><p class="supplier-meta">From ' + E(org()) + ' · ' + E(p.name) + ' · Responding as ' + E(v.name) + (v.contacts.length > 1 ? ' with ' + plural(v.contacts.length - 1, 'colleague') : '') + '</p>' + (declined ? '' : supCda(fq, rec, final)) + tabStrip(tabs, S.sup.tab, 'data-sup-tab') + '<div style="margin-top:16px">' + (done && !declined ? '<div class="banner good"><span><strong>Submitted ' + dayY(D.today) + '.</strong> ' + E(org()) + ' can now see your answers and may send follow-ups.</span></div>' : '') + body + '</div>' + dock + '</div>');
+  const dock = declined ? '' : '<div class="workspace-access-dock"><div class="workspace-access workspace-access-docked"><p>' + (shut ? 'Closed ' + dayY(fq.closed.date) : done ? 'Submitted ' + dayY(D.today) : held('questions') ? 'The questions open once the CDA is final' : past ? 'The deadline was ' + dayY(close) + ' · you can still submit' : 'Draft saved · deadline ' + dayY(close)) + '</p><button type="button" data-sup-submit' + (done || held('questions') ? ' disabled' : '') + '>' + (shut ? 'Closed' : done ? 'Submitted' : 'Submit response') + '</button></div></div>';
+  const status = (shut && !declined ? '<div style="margin-bottom:16px" class="banner info"><span><strong>' + E(org()) + ' closed this questionnaire on ' + dayY(fq.closed.date) + '.</strong> It can no longer be answered. Reply to the invitation email if you still want to take part.</span></div>' : done && !declined ? '<div style="margin-bottom:16px" class="banner good"><span><strong>Submitted ' + dayY(D.today) + '.</strong> ' + E(org()) + ' can now see your answers and may send follow-ups.</span></div>' : past && !declined ? '<div style="margin-bottom:16px" class="banner warn"><span><strong>The deadline was ' + dayY(close) + '.</strong> You can still submit until ' + E(org()) + ' closes the questionnaire; your answers will be marked late.</span></div>' : '');
+  return bar + intel('<div class="supplier-content"><h2 class="combined-table-title">' + E(fq.title) + '</h2><p class="supplier-meta">From ' + E(org()) + ' · ' + E(p.name) + ' · Responding as ' + E(v.name) + (v.contacts.length > 1 ? ' with ' + plural(v.contacts.length - 1, 'colleague') : '') + '</p>' + status + (declined || shut ? '' : supCda(fq, rec, final)) + tabStrip(tabs, S.sup.tab, 'data-sup-tab') + '<div style="margin-top:16px">' + body + '</div>' + dock + '</div>');
 }
 
 /* ---------- Emails (templates in app/shared/emails.js; the prototype previews them, it sends nothing) ---------- */
 const MAIL = () => window.FEASIBILITY_EMAILS;
-const PREFS = [['response', 'teamResponse'], ['question', 'teamQuestion'], ['followup', 'teamFollowUpReply'], ['declined', 'teamDeclined'], ['cda', 'teamCdaReturned'], ['closing', 'teamClosing'], ['weekly', 'teamWeekly'], ['owner', 'teamOwner']];
-const SITE_MAILS = ['siteInvite', 'siteCdaReminder', 'siteCdaFinal', 'siteReminder', 'siteResend', 'siteDeactivated', 'siteAnswer', 'siteFollowUp', 'siteReceipt', 'siteColleague', 'siteSelected', 'siteBackup', 'siteNotSelected'];
+const PREFS = [['response', 'teamResponse'], ['question', 'teamQuestion'], ['followup', 'teamFollowUpReply'], ['declined', 'teamDeclined'], ['cda', 'teamCdaReturned'], ['deadline', 'teamDeadline'], ['weekly', 'teamWeekly'], ['owner', 'teamOwner']];
+const SITE_MAILS = ['siteInvite', 'siteCdaReminder', 'siteCdaFinal', 'siteReminder', 'siteExtended', 'siteClosed', 'siteResend', 'siteDeactivated', 'siteAnswer', 'siteFollowUp', 'siteReceipt', 'siteColleague', 'siteSelected', 'siteBackup', 'siteNotSelected'];
 const emailPreviewLink = (key, extra = '', label = 'Preview email') => '<button type="button" class="text-link mail-link" data-email-preview="' + key + '"' + extra + '>' + icon(I.mail) + ' ' + label + '</button>';
 // Context for a template: the open project, a site and questionnaire where known, and the text being edited.
 function mailCtx(key, sid, qid) {
-  const p = P(), x = sid && recipientOf(p, sid), fq = (qid && qid !== 'draft' && Q(p, qid)) || (qid === 'draft' && S.draft) || x?.fq || p.questionnaires[0] || {title: 'Feasibility questionnaire', weeks: 3, sections: []};
+  const p = P(), x = sid && recipientOf(p, sid), fq = (qid && qid !== 'draft' && Q(p, qid)) || (qid === 'draft' && S.draft) || x?.fq || p.questionnaires[0] || {title: 'Feasibility questionnaire', deadline: defaultDeadline(), sections: [], recipients: []};
   const v = sid ? V(p, sid) : p.sites.find(o => o.contacts?.length) || {name: 'Klinikum Nordstadt', contacts: [{name: 'Henrike Vogel'}]};
   const resp = sid && respOf(p, sid), rec = x?.rec, sq = resp?.siteQuestions?.[0], fu = resp?.followups?.find(f => f.a) || resp?.followups?.[0];
-  const close = rec?.sent && expiry(fq, rec) ? expiry(fq, rec) : addDays(D.today, (fq.weeks || 3) * 7), subs = p.questionnaires.flatMap(q => q.recipients).length;
+  const newDl = $('#drawer[open] [data-new-deadline]')?.value, close = newDl || (rec ? expiry(fq, rec) : fq.deadline || defaultDeadline()), subs = p.questionnaires.flatMap(q => q.recipients).length;
   const msgBox = $('#drawer[open] #msg-body') || $('#drawer[open] #send-msg');
   const waitsText = fq.cda ? heldParts(fq) : '';
   return {org: (D.sponsor || '').trim(), user: D.user.name, userEmail: D.user.email, site: v.name, contact: (v.contacts?.[0]?.name || '').split(' ')[0], project: p.name, questionnaire: fq.title,
-    openUntil: dayY(close), weeks: fq.weeks, link: 'https://feasibility.trialagents.com/r/' + (fq.id || 'r1'), message: msgBox ? msgBox.value : '', started: !!resp, automatic: !msgBox && /Reminder/.test(key),
-    cda: !!fq.cda, cdaWaits: waitsText, cdaFinalOpens: !!fq.cda?.hold?.questions,
+    openUntil: dayY(close), previous: dayY(fq.deadline), outstanding: fq.recipients ? outstanding(p, fq).map(r => V(p, r.siteId).name + (fq.deadline && expiry(fq, r) > fq.deadline ? ' (own deadline ' + dayY(expiry(fq, r)) + ')' : '')) : [], answered: fq.recipients ? submitted(p, fq.id).length + ' of ' + plural(fq.recipients.length, 'site') : '', cdaPending: !!(rec && fq.cda && cdaStatus(fq, rec) !== 'Final'), link: 'https://feasibility.trialagents.com/r/' + (fq.id || 'r1'), message: msgBox ? msgBox.value : '', started: !!resp, automatic: !msgBox && /Reminder/.test(key),
+    cda: !!fq.cda, cdaWaits: waitsText,
     question: (key === 'siteFollowUp' || key === 'teamFollowUpReply') ? (($('#new-followup')?.value || '').trim() || fu?.q || 'Do the 96 patients include those in the Phase 3 study?') : (sq?.q || 'Can patients diagnosed by surgical lung biopsy before 2022 be counted under I2?'),
     answer: key === 'teamFollowUpReply' ? (fu?.a || 'No, the 14 patients in the Phase 3 study are excluded.') : (sq && $('#ans-' + sq.id)?.value.trim()) || sq?.a || 'Yes, if they would meet the 2022 guideline.',
     asked: sq?.by || v.contacts?.[0]?.name || '', reason: rec?.declined?.[1] || 'We already run two IPF studies.', date: dayY(resp?.submitted || D.today), by: resp?.by || v.contacts?.[0]?.name || '',
@@ -2685,9 +2740,9 @@ function messageDrawer(kind, qid, sid) {
     remind: cdaRem ? ['Remind about the CDA', 'Dear ' + first + ',\n\nThis is a reminder that our ' + fq.title + ' comes with a CDA. Once it is signed and uploaded, and we have confirmed it, ' + (heldParts(fq) || 'the questionnaire') + ' will be open to you.' + sign(), 'Send reminder', 'siteCdaReminder']
       : ['Send reminder', 'Dear ' + first + ',\n\nThis is a reminder that our ' + fq.title + ' is open until ' + dayY(expiry(fq, rec)) + '. You can answer and ask us questions through the link in your invitation.' + sign(), 'Send reminder', 'siteReminder'],
     deactivate: ['Deactivate questionnaire', 'Dear ' + first + ',\n\nWe have closed our ' + fq.title + ' for ' + v.name + '. Thank you for your time and interest.' + sign(), 'Deactivate and send', 'siteDeactivated'],
-    resend: ['Resend questionnaire', 'Dear ' + first + ',\n\nWe are sending our ' + fq.title + ' to ' + v.name + ' again. It is open for ' + fq.weeks + ' weeks. You can answer and ask us questions through the link below.' + sign(), 'Resend', 'siteResend'],
+    resend: ['Resend questionnaire', 'Dear ' + first + ',\n\nWe are sending our ' + fq.title + ' to ' + v.name + ' again. The deadline is ' + dayY(resendDeadline(fq, rec)) + '. You can answer and ask us questions through the link below.' + sign(), 'Resend', 'siteResend'],
   }[kind];
-  drawer(t[0] + ' · ' + E(v.name), (kind === 'deactivate' ? '<p style="font-size:14px">' + E(v.name) + ' will no longer be able to open the questionnaire or the CDA. You can resend it later.</p>' : kind === 'resend' ? '<p style="font-size:14px">The same questionnaire opens again for ' + fq.weeks + ' weeks. The CDA status is kept.</p>' : '') +
+  drawer(t[0] + ' · ' + E(v.name), (kind === 'deactivate' ? '<p style="font-size:14px">' + E(v.name) + ' will no longer be able to open the questionnaire or the CDA. You can resend it later.</p>' : kind === 'resend' ? '<p style="font-size:14px">The same questionnaire opens again for this site, with a deadline of ' + dayY(resendDeadline(fq, rec)) + '. The CDA status is kept.</p>' : '') +
     toList(v, rec.to) + '<label class="field">Message<textarea rows="9" id="msg-body">' + E(t[1]) + '</textarea></label>' + emailPreviewLink(t[3], ' data-email-site="' + sid + '" data-email-questionnaire="' + qid + '"') + fromLine(), '<button type="button" class="primary" data-send-message="' + kind + '|' + qid + '|' + sid + '">' + t[2] + '</button>');
 }
 // Only a person marks a CDA final, at any time, with or without a document. Undo is on the site panel.
@@ -2696,8 +2751,8 @@ function cdaFinalDrawer(sid) {
   const first = contact(p, rec.to[0]).name.split(' ')[0];
   drawer('Mark the CDA final · ' + E(v.name), cdaSteps(fq, rec) + (c.returned?.file ? '<h3 class="sub-h">Signed copy</h3>' + fileChips([c.returned.file]) + '<small class="muted">' + (c.returned.side === 'sponsor' ? 'Uploaded by ' : 'Uploaded by the site · ') + E(c.returned.by) + ' · ' + dayY(c.returned.date) + '</small>' : '<div class="banner info"><span>No signed copy has been uploaded. You can still mark the CDA final, for example when a master CDA covers it or the copy came another way.</span></div>') +
     '<label class="field">Note <small class="muted">(optional, kept in the log)</small><input id="cda-note" placeholder="e.g. Covered by the 2025 master CDA"></label>' +
-    (held ? '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email checked> Email ' + E(v.name) + ' that the questionnaire is now fully open</label><div data-outcome-part>' + toList(v, rec.to) + '<label class="field">Message<textarea rows="7" id="msg-body">' + E('Dear ' + first + ',\n\nThank you for returning the CDA. It is now final, and our ' + fq.title + ' is fully open to you' + (fq.cda.hold.questions ? ', until ' + dayY(addDays(D.today, fq.weeks * 7)) : '') + '.' + sign()) + '</textarea></label>' + emailPreviewLink('siteCdaFinal', ' data-email-site="' + sid + '"') + fromLine() + '</div>' : '') +
-    '<p class="muted" style="font-size:13px">' + E(holdText(fq)) + '.' + (fq.cda.hold.questions ? ' The open period of ' + fq.weeks + ' weeks starts today.' : '') + ' Only a person on your team can do this; assistants cannot. You can undo it from the site panel.</p>', '<button type="button" class="primary" data-confirm-cda-final="' + sid + '" data-label="Mark final">Mark final' + (held ? ' and email' : '') + '</button>');
+    (held ? '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email checked> Email ' + E(v.name) + ' that the questionnaire is now fully open</label><div data-outcome-part>' + toList(v, rec.to) + '<label class="field">Message<textarea rows="7" id="msg-body">' + E('Dear ' + first + ',\n\nThank you for returning the CDA. It is now final, and our ' + fq.title + ' is fully open to you' + (fq.cda.hold.questions ? '. The deadline is ' + dayY(expiry(fq, rec)) : '') + '.' + sign()) + '</textarea></label>' + emailPreviewLink('siteCdaFinal', ' data-email-site="' + sid + '"') + fromLine() + '</div>' : '') +
+    '<p class="muted" style="font-size:13px">' + E(holdText(fq)) + '.' + (fq.cda.hold.questions && daysTo(expiry(fq, rec)) < 14 ? '</p><label class="toggle outcome-opt"><input type="checkbox" data-cda-extend' + (daysTo(expiry(fq, rec)) < 7 ? ' checked' : '') + '> ' + (expiry(fq, rec) < D.today ? 'The deadline passed on ' + day(expiry(fq, rec)) : 'Only ' + plural(Math.max(0, daysTo(expiry(fq, rec))), 'day') + ' left before the deadline') + '. Extend it for ' + E(v.name) + ' to <input type="date" id="cda-extend-date" value="' + addDays(D.today, 14) + '" min="' + D.today + '"></label><p class="muted" style="font-size:13px">' : '') + ' Only a person on your team can do this; assistants cannot. You can undo it from the site panel.</p>', '<button type="button" class="primary" data-confirm-cda-final="' + sid + '" data-label="Mark final">Mark final' + (held ? ' and email' : '') + '</button>');
 }
 // Selected, Backup or Not selected from Sites or the site panel. The email is off until the user ticks it.
 function outcomeDrawer(sid, seg, noticeOnly) {
@@ -2734,7 +2789,7 @@ function sendDrawer(qid, pre, only) {
   const free = p.sites.filter(v => !recipientOf(p, v.id) && (!only || v.id === only)).sort((a, b) => a.rank - b.rank), taken = only ? [] : p.sites.filter(v => recipientOf(p, v.id));
   const pick = only ? '<fieldset class="req-pick"><legend>Questionnaire to send</legend>' + p.questionnaires.map(x => '<label class="req-choice"><input type="radio" name="send-q" data-send-pick="' + x.id + '"' + (x.id === qid ? ' checked' : '') + '><span><span class="item-name">' + E(x.title) + '</span><small class="row-sub">' + plural(allQs(x).length, 'question') + ' · ' + holdText(x) + ' · ' + (x.recipients.length ? 'sent to ' + plural(x.recipients.length, 'site') : 'not sent yet') + '</small></span></label>').join('') + '</fieldset>' : '';
   const vrow = v => '<div class="send-site"><label class="toggle send-name"><input type="checkbox" data-send-v="' + v.id + '"' + (preset.has(v.id) ? ' checked' : '') + '> <span class="item-name">' + E(v.name) + '</span> <small class="muted">' + E(v.loc) + ' · ' + E(stageOf(p, v)) + '</small></label>' + (v.contacts.length ? v.contacts.map((c, i) => '<label class="send-contact"><input type="checkbox" data-send-c="' + c.id + '" data-of="' + v.id + '"' + (i === 0 ? ' checked' : '') + '> ' + E(c.name) + ' <small>' + E(c.email) + '</small></label>').join('') : '<small class="send-contact muted">Add a contact first</small>') + '</div>';
-  drawer(only ? 'Send a questionnaire to ' + E(V(p, only).name) : 'Send ' + E(fq.title), pick + '<div class="privacy">' + icon(I.lock) + '<span>Each site receives one questionnaire in a project. Sites see the overview, instructions and questions, never other sites, assessment criteria, ratings or internal notes.' + (fq.cda ? ' <strong>' + E(holdText(fq)) + '</strong>: it stays locked for each site until you mark its CDA final.' : '') + '</span></div><label class="field">Open for<select data-send-weeks>' + [2, 3, 4, 6, 8].map(w => '<option value="' + w + '"' + (w === fq.weeks ? ' selected' : '') + '>' + w + ' weeks' + (fq.cda?.hold?.questions ? ' after the CDA is final' : '') + '</option>').join('') + '</select></label><h3 class="sub-h">' + (only ? 'Contacts' : 'Sites without a questionnaire') + '</h3>' + (free.map(vrow).join('') || '<p class="muted">Every site in this project already has a questionnaire.</p>') +
+  drawer(only ? 'Send a questionnaire to ' + E(V(p, only).name) : 'Send ' + E(fq.title), pick + '<div class="privacy">' + icon(I.lock) + '<span>Each site receives one questionnaire in a project. Sites see the overview, instructions and questions, never other sites, assessment criteria, ratings or internal notes.' + (fq.cda ? ' <strong>' + E(holdText(fq)) + '</strong>: it stays locked for each site until you mark its CDA final.' : '') + '</span></div><label class="field">Deadline<input type="date" data-send-deadline min="' + D.today + '" value="' + E(fq.deadline && fq.deadline >= D.today ? fq.deadline : defaultDeadline()) + '"><small class="muted">' + (fq.recipients?.length ? 'Sites already sent this questionnaire keep ' + dayY(fq.deadline) + '; a later date applies to the sites you add now.' : 'Sites without an answer are reminded 1 week and 1 day before.') + '</small></label><h3 class="sub-h">' + (only ? 'Contacts' : 'Sites without a questionnaire') + '</h3>' + (free.map(vrow).join('') || '<p class="muted">Every site in this project already has a questionnaire.</p>') +
     (taken.length ? '<details><summary>Already have a questionnaire · ' + taken.length + '</summary>' + taken.map(v => '<p style="margin:6px 0;font-size:14px">' + E(v.name) + ' · ' + E(reqStatus(p, v.id).fq.title) + '</p>').join('') + '</details>' : '') +
     (fq.cda && free.some(v => v.cdaCarried) ? '<label class="toggle outcome-opt"><input type="checkbox" data-send-carry checked> Start the CDA as final for ' + plural(free.filter(v => v.cdaCarried).length, 'site') + ' with a final CDA from ' + E([...new Set(free.filter(v => v.cdaCarried).map(v => v.cdaCarried.project))].join(', ')) + '</label><small class="muted" style="display:block;margin:-4px 0 10px">Their questionnaire opens in full at once. You can undo it per site on Sites.</small>' : '') + '<p class="muted" style="font-size:14px" data-send-summary></p><label class="field">Message<textarea rows="5" id="send-msg">We would welcome your answers to our ' + E(fq.title) + ' for ' + E(p.name) + '.' + (fq.cda ? ' It comes with a CDA: please download it, have it signed and upload the signed copy.' : '') + '\n\nKind regards,\n' + E(D.user.name) + '</textarea></label>' + emailPreviewLink('siteInvite', ' data-email-questionnaire="' + E(qid) + '"' + (only ? ' data-email-site="' + only + '"' : '')) + fromLine(), '<button type="button" data-copy-link>' + icon(I.link) + ' Copy share link</button><button type="button" class="primary" data-confirm-send="' + E(qid) + '">Send</button>');
   updateSend();
@@ -2784,6 +2839,29 @@ function addSiteDrawer() {
 function colleagueDrawer() {
   const v = V(SUP, SUP_SITE);
   drawer('Add a colleague', '<p style="font-size:14px">Your colleague gets an email with their own link and can fill in the questionnaire with you, for example your study coordinator or research office. ' + E(org()) + ' is told who you added.</p><div class="grid"><label class="field">Name<input id="col-name" value="Anna Nowak"></label><label class="field">Title<input id="col-title" value="Study coordinator"></label></div><label class="field">Work email<input type="email" id="col-email" value="a.nowak@pomorze.example"></label>' + emailPreviewLink('siteColleague', ' data-email-site="' + v.id + '"'), '<button type="button" class="primary" data-add-colleague>Add and send invitation</button>');
+}
+
+// Resending after a decline or deactivation: the questionnaire's deadline, or two weeks from today if it has passed.
+const resendDeadline = (fq, rec) => { const d = expiry(fq, rec); return d >= addDays(D.today, 7) ? d : addDays(D.today, 14); };
+// Extend the deadline for the whole questionnaire (also reopens a closed one) or for one site.
+function deadlineDrawer(qid, sid) {
+  const p = P(), fq = Q(p, qid), rec = sid && fq.recipients.find(r => r.siteId === sid), v = sid && V(p, sid), cur = rec ? expiry(fq, rec) : fq.deadline;
+  const own = sid ? [] : outstanding(p, fq).filter(r => r.deadline && r.deadline > fq.deadline && !fq.closed);
+  const to = sid ? [rec] : outstanding(p, fq).filter(r => !own.includes(r)), names = to.map(r => V(p, r.siteId).name), def = addDays(cur > D.today ? cur : D.today, 7);
+  const msg = 'Dear colleague,\n\nWe have ' + (fq.closed && !sid ? 'reopened' : 'extended the deadline of') + ' our ' + fq.title + (fq.closed && !sid ? ' with a new deadline of ' : ' to ') + dayY(def) + '. You can continue through the link in your invitation, and ask us questions there.' + sign();
+  drawer((fq.closed && !sid ? 'Reopen ' : 'Extend the deadline · ') + E(sid ? v.name : fq.title), '<p style="font-size:14px">' + (sid ? 'Only ' + E(v.name) + ' gets the new deadline; other sites keep ' + dayY(fq.deadline) + '.' : fq.closed ? 'The questionnaire opens again for the sites that have not answered. Submitted answers are kept.' : 'The new deadline applies to every site that has not answered.') + ' Current deadline: ' + dayY(cur) + '.' + (own.length ? ' ' + E(own.map(r => V(p, r.siteId).name + ' (' + day(r.deadline) + ')').join(', ')) + (own.length > 1 ? ' have' : ' has') + ' a later deadline of their own and ' + (own.length > 1 ? 'are' : 'is') + ' not emailed; a later new deadline replaces it.' : '') + '</p>' +
+    '<label class="field">New deadline<input type="date" data-new-deadline min="' + addDays(D.today, 1) + '" value="' + def + '"></label><small class="muted" style="display:block;margin:-6px 0 12px">Automatic reminders move with it: 1 week and 1 day before.</small>' +
+    (to.length ? '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email checked> Email ' + (sid ? E(v.name) : plural(to.length, 'site') + ' without an answer') + ' the new deadline</label><div data-outcome-part>' + (sid ? '' : '<p class="muted" style="font-size:13px;margin:0 0 8px">' + E(names.join(', ')) + '</p>') + '<label class="field">Message<textarea rows="7" id="msg-body">' + E(msg) + '</textarea></label>' + emailPreviewLink('siteExtended', ' data-email-questionnaire="' + qid + '"' + (sid ? ' data-email-site="' + sid + '"' : '')) + fromLine() + '</div>' : '<p class="muted" style="font-size:14px">Every site has answered, declined or been deactivated, so nobody is emailed.</p>'),
+    '<button type="button" class="primary" data-confirm-extend="' + qid + (sid ? '|' + sid : '') + '" data-label="' + (fq.closed && !sid ? 'Reopen' : 'Extend') + '">' + (fq.closed && !sid ? 'Reopen' : 'Extend') + (to.length ? ' and email' : '') + '</button>');
+}
+// Close: sites without an answer can no longer open or submit it; submitted answers stay.
+function closeFqDrawer(qid) {
+  const p = P(), fq = Q(p, qid), to = outstanding(p, fq), later = to.filter(r => r.deadline && r.deadline >= D.today);
+  const msg = 'Dear colleague,\n\nOur ' + fq.title + ' is now closed. Thank you for your interest; we will be in touch if we need more sites.' + sign();
+  drawer('Close ' + E(fq.title), '<p style="font-size:14px">' + submitted(p, fq.id).length + ' of ' + plural(fq.recipients.length, 'site') + ' answered. ' + (to.length ? 'Once closed, ' + E(to.map(r => V(p, r.siteId).name).join(', ')) + ' can no longer open or submit it; drafts are not shared with you.' : 'Everyone has answered, declined or been deactivated.') + ' You can reopen it later with a new deadline.</p>' +
+    (later.length ? '<div class="banner warn"><span>' + E(later.map(r => V(p, r.siteId).name).join(', ')) + (later.length > 1 ? ' have' : ' has') + ' a later deadline of their own (' + later.map(r => day(r.deadline)).join(', ') + '), which closing also ends.</span></div>' : '') +
+    (to.length ? '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email checked> Email ' + plural(to.length, 'site') + ' without an answer that it has closed</label><div data-outcome-part><label class="field">Message<textarea rows="6" id="msg-body">' + E(msg) + '</textarea></label>' + emailPreviewLink('siteClosed', ' data-email-questionnaire="' + qid + '"') + fromLine() + '</div>' : ''),
+    '<button type="button" class="primary" data-confirm-close-fq="' + qid + '" data-label="Close questionnaire">Close questionnaire' + (to.length ? ' and email' : '') + '</button>');
 }
 
 /* ---------- Render and navigation ---------- */
@@ -2865,13 +2943,15 @@ document.addEventListener('click', e => {
   if (d.sendSite) { closeDrawer(); if (recipientOf(p, d.sendSite)) return notify(V(p, d.sendSite).name + ' already has a questionnaire in this project'); if (!p.questionnaires.length) return newQuestionnaireDrawer(); return sendDrawer(null, [d.sendSite], d.sendSite); }
   if (d.send) return sendDrawer(d.send);
   if (d.confirmSend != null) {
-    const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), weeks = +$('[data-send-weeks]').value;
+    const vs = $$('[data-send-v]:checked').map(b => b.dataset.sendV).filter(id => $('[data-of="' + id + '"]:checked')), dl = $('[data-send-deadline]').value || defaultDeadline();
+    if (dl <= D.today) return notify('Choose a deadline after today');
     let fq = Q(p, d.confirmSend);
     if (d.confirmSend === 'draft') { fq = {...structuredClone(S.draft), id: 'r' + (p.questionnaires.length + 1) + Date.now() % 1000, created: D.today, recipients: []}; p.questionnaires.push(fq); }
     const carry = !!$('[data-send-carry]')?.checked;
     const cdaFor = v => !fq.cda ? {} : carry && v.cdaCarried ? {cda: {final: {date: D.today, by: D.user.name, note: 'Final CDA carried over from ' + v.cdaCarried.project}, carried: v.cdaCarried}} : {cda: {}};
     const recs = vs.map(id => ({siteId: id, to: $$('[data-of="' + id + '"]:checked').map(c => c.dataset.sendC), sent: D.today, ...cdaFor(V(p, id))}));
-    fq.weeks = weeks; fq.recipients.push(...recs);
+    if (!fq.recipients.length || !fq.deadline) fq.deadline = dl; else if (dl > fq.deadline) recs.forEach(r => { r.deadline = dl; });
+    fq.recipients.push(...recs);
     if (p.status === 'Scoping') p.status = 'Collecting';
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
   }
@@ -2881,7 +2961,7 @@ document.addEventListener('click', e => {
     const [k, qid, sid] = d.sendMessage.split('|'), rec = Q(p, qid).recipients.find(x => x.siteId === sid);
     if (k === 'remind') rec.reminded = D.today;
     if (k === 'deactivate') rec.deactivated = [D.today, $('#msg-body').value];
-    if (k === 'resend') { Object.assign(rec, {sent: D.today, opened: '', resent: true}); delete rec.declined; delete rec.deactivated; }
+    if (k === 'resend') { const fq = Q(p, qid), nd = resendDeadline(fq, rec); Object.assign(rec, {sent: D.today, opened: '', resent: true}); if (nd > fq.deadline) Object.assign(rec, {deadline: nd, extended: D.today}); delete rec.declined; delete rec.deactivated; }
     closeDrawer(); notify({remind: 'Reminder sent', deactivate: 'Questionnaire deactivated and the site told', resend: 'Questionnaire resent'}[k] + ' to ' + V(p, sid).name); return render();
   }
   // CDA: only a person marks it final; undo puts it back to Returned, Downloaded or Sent.
@@ -2890,10 +2970,30 @@ document.addEventListener('click', e => {
     const sid = d.confirmCdaFinal, v = V(p, sid), {rec} = recipientOf(p, sid), mail = !!$('[data-outcome-email]')?.checked;
     if (mail && !canSend()) return planGate('The CDA-final email is sent from Premium. Untick it to mark the CDA final without emailing.');
     rec.cda = rec.cda || {}; rec.cda.final = {date: D.today, by: D.user.name, note: $('#cda-note').value.trim()};
+    if ($('[data-cda-extend]')?.checked && $('#cda-extend-date').value > D.today) Object.assign(rec, {deadline: $('#cda-extend-date').value, extended: D.today});
     if (mail) log(v, 'CDA', 'Questionnaire-open email sent');
     closeDrawer(); notify('CDA final for ' + v.name + (mail ? '; email sent' : '')); render(); if (S.view === 'sites') siteDrawer(sid); return;
   }
   if (d.cdaUndo) { const v = V(p, d.cdaUndo), {rec} = recipientOf(p, d.cdaUndo); delete rec.cda.final; log(v, 'CDA', 'CDA final undone'); notify('CDA no longer final for ' + v.name + '. What waits for the CDA is locked again.'); render(); return siteDrawer(d.cdaUndo); }
+  // Deadline: extend for everyone (or reopen), extend for one site, or close.
+  if (d.extend) { const [qid, sid] = d.extend.split('|'); return deadlineDrawer(qid, sid); }
+  if (d.closeFq) return closeFqDrawer(d.closeFq);
+  if (d.confirmExtend) {
+    const [qid, sid] = d.confirmExtend.split('|'), fq = Q(p, qid), to = $('[data-new-deadline]').value, mail = !!$('[data-outcome-email]')?.checked;
+    if (!to || to <= D.today) return notify('Choose a date after today');
+    if (mail && !canSend()) return planGate('The new deadline is emailed from Premium. Untick the email to extend without it.');
+    const reopened = !!fq.closed && !sid, from = sid ? expiry(fq, fq.recipients.find(r => r.siteId === sid)) : fq.deadline;
+    if (sid) Object.assign(fq.recipients.find(r => r.siteId === sid), {deadline: to, extended: D.today});
+    else { fq.deadline = to; delete fq.closed; fq.recipients.forEach(r => { if (r.deadline && r.deadline <= to) delete r.deadline; }); }
+    (fq.extensions = fq.extensions || []).push({date: D.today, by: D.user.name, from, to, sites: sid ? [sid] : null, emailed: mail, reopened});
+    closeDrawer(); notify((reopened ? 'Reopened until ' : 'Deadline extended to ') + dayY(to) + (sid ? ' for ' + V(p, sid).name : '') + (mail ? '; email sent' : '')); return render();
+  }
+  if (d.confirmCloseFq) {
+    const fq = Q(p, d.confirmCloseFq), mail = !!$('[data-outcome-email]')?.checked;
+    if (mail && !canSend()) return planGate('The closing email is sent from Premium. Untick it to close without emailing.');
+    fq.closed = {date: D.today, by: D.user.name, emailed: mail, open: outstanding(p, fq).map(r => V(p, r.siteId).name)};
+    closeDrawer(); notify(fq.title + ' closed' + (mail ? '; sites without an answer emailed' : '')); return render();
+  }
   if (d.openQuestionnaire) { closeDrawer(); return go({view: 'questionnaires', qId: d.openQuestionnaire, qTab: 'overview', building: null, draft: null}); }
   if (d.qTab) return go({qTab: d.qTab});
   if (d.backQuestionnaires != null) return go({qId: null});
@@ -2976,7 +3076,7 @@ document.addEventListener('change', e => {
     if (['Selected', 'Backup', 'Not selected'].includes(target) && recipientOf(p, v.id)) { t.value = STAGE_DECISION.includes(v.segment) ? v.segment : '__auto'; return outcomeDrawer(v.id, target); }
     if (target === '__auto') { v.segment = 'Shortlist'; notify('Stage now follows the questionnaire'); } else { v.segment = target; notify('Stage updated'); } render(); if ($('#drawer').open) siteDrawer(d.segment); return;
   }
-  if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
+  if (d.outcomeEmail != null) { const on = t.checked, b = $('[data-confirm-outcome],[data-confirm-cda-final],[data-confirm-extend],[data-confirm-close-fq]'); $$('[data-outcome-part]').forEach(x => { x.hidden = !on; }); if (b) b.textContent = b.dataset.label + (on ? ' and email' : ''); return; }
   if (d.fit) { const [o, q] = d.fit.split(':'), v = V(p, o); v.fit[q] = [t.value, D.user.name + ' · ' + day(D.today)]; if ([...p.scope.facilities, ...p.scope.qualifications].every(x => fitOf(v, x) !== 'Unknown')) v.qualDone = v.qualDone || {by: D.user.name, date: D.today}; else delete v.qualDone; render(); return siteDrawer(o); }
   if (d.check) { const [sid, i] = d.check.split(':'), row = V(p, sid).checklist[+i]; row[1] = t.checked; row[2] = t.checked ? D.today : ''; render(); return siteDrawer(sid); }
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
@@ -3004,7 +3104,7 @@ document.addEventListener('change', e => {
   if (d.gc && S.draft) { const [q, ci] = draftCol(d.gc), c = q.columns[ci]; if (d.k === 'options') c.options = t.value.split('/').map(x => x.trim()).filter(Boolean); else c[d.k] = t.value; if (d.k === 'type') { if (c.type === 'choice' && !c.options) c.options = ['Yes', 'No']; return render(); } return; }
   if (d.bl && S.draft) { const [q, li] = draftCol(d.bl), l = q.lines[li]; l[d.k] = d.k === 'required' ? t.checked : t.value; if (d.k === 'basis') return render(); return; }
   if (d.sec != null && S.draft) { S.draft.sections[+d.sec].name = t.value; return; }
-  if (d.d && S.draft) { S.draft[d.d] = d.d === 'weeks' ? +t.value : t.value; return; }
+  if (d.d && S.draft) { S.draft[d.d] = t.value; return; }
   if (d.cdaHold && S.draft) { S.draft.cda.hold[d.cdaHold] = t.checked; return render(); }
   if (d.docLock && S.draft) { S.draft.attachments[+d.docLock].cda = t.checked; return render(); }
   if (d.cdaFile != null && S.draft) { if (t.files[0]) S.draft.cda.files = [fileOf(t.files[0])]; return render(); }
@@ -3044,7 +3144,7 @@ function fromHash() {
 }
 fromHash();
 window.addEventListener('hashchange', () => { fromHash(); render(); });
-window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
+window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
 render();
 
 })();</script></html>

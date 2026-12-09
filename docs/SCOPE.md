@@ -38,7 +38,7 @@ A sponsor (or anyone running feasibility for a study) drafts a **feasibility que
 | Project | One feasibility exercise. Anyone with edit rights can create and send. *Copy sites from another project* brings sites and contacts from an earlier project (typically a pre-screen) into a new one, with each site's final CDA. When the user sends a questionnaire with a CDA, *Start the CDA as final for sites with a final CDA from …* is ticked by default; those sites get the whole questionnaire at once, and the user can undo it per site. Responses, ratings and notes are not copied. |
 | Scope (one per project) | **Shown to sites** (unless held for the CDA, below): study summary; design (interventional or non-interventional; prospective, retrospective or both; phase where relevant); indication and population; target number of patients and planned number of sites; countries; dated milestones; **eligibility criteria**, numbered and marked Inclusion or Exclusion; the **counting period** (per year, per month, or a look-back window with start and end dates for retrospective work); **facilities and equipment**, each Required or Preferred; **site qualifications**, each Required or Preferred; **variables** to capture (non-interventional work), each with an optional definition; owner and contact. **Internal only:** assumptions, **assessment criteria** and notes. |
 | Site | Institution, department, city, country, principal investigator, contacts (coordinator, research office), sources (where a suggestion came from), rank and **stage** (below). Qualification checks against the scope's facilities and qualifications (Meets, Partly meets, Does not meet, Unknown). A site panel with progress, CDA, checks, contacts, comments, a communication log, **files and a checklist** for material kept after selection (site qualification visit report, budget, contract drafts and so on). |
-| Questionnaire | Overview (built from the scope and contact), optional instructions, an optional **CDA**, then sections of typed questions ([schema](QUESTIONNAIRE_SCHEMA.md)). A project can hold several questionnaires for different sites, but **each site receives one questionnaire per project**. Questionnaires stay open a set number of weeks. **A sent questionnaire is not edited**; later questions go through follow-ups. |
+| Questionnaire | Overview (built from the scope and contact), optional instructions, an optional **CDA**, then sections of typed questions ([schema](QUESTIONNAIRE_SCHEMA.md)). A project can hold several questionnaires for different sites, but **each site receives one questionnaire per project**. Each questionnaire has a **deadline** (below). **A sent questionnaire is not edited**; later questions go through follow-ups. |
 | Response | One site's answers and files, submitted once. **Comments are always allowed**, on any answer and on any row of an eligibility, grid or budget question, because the sponsor's criteria and assumptions are often not quite right for a site. Site questions before submitting; follow-ups after. |
 
 ### Stages
@@ -48,7 +48,7 @@ One **Stage** column on Sites, replacing Outsource's segment, so the list shows 
 | Group | Stages | Set by |
 | --- | --- | --- |
 | Before sending | Longlist, Shortlist | The team |
-| Follows the questionnaire | FQ sent, CDA pending (a CDA is attached and not final), FQ received, Declined, No response (expired or deactivated) | The records, automatically. The team cannot pick these |
+| Follows the questionnaire | FQ sent, CDA pending (a CDA is attached and not final), FQ received, Declined, No response (closed without an answer, or deactivated) | The records, automatically. The team cannot pick these |
 | Decision | Pre-selected, Selected, Backup, On hold, Not selected | The team, at any time. A decision overrides the automatic stage; choosing the automatic stage again clears it |
 
 Selected, Backup and Not selected offer an optional email to the site. Overview shows *Sites by stage*; Sites and Assessment filter by stage; the projection counts Selected and Pre-selected sites, then Backup.
@@ -82,7 +82,20 @@ The questionnaire editor has a **CDA** tab with the CDA file(s) and one setting,
 
 Four presets set the switches in one click: **In parallel** (nothing waits), **Documents wait**, **Questions wait**, **Everything waits**. On the site page, anything waiting shows as a locked card, *Available once the CDA is final*, under a CDA panel with *Download CDA* and *Upload signed CDA*.
 
-When the user marks a CDA Final and something was waiting, an email telling the site that the questionnaire is now fully open is offered, ticked by default. **Proposed:** when the questions wait, the open period (weeks) starts when the CDA becomes final, not when the questionnaire was sent.
+When the user marks a CDA Final and something was waiting, an email telling the site that the questionnaire is now fully open is offered, ticked by default. The deadline does not move by itself when a CDA is slow: if the questions waited and fewer than 14 days are left, the same panel offers to extend that site's deadline (ticked when fewer than 7 days are left).
+
+## Deadline
+
+Each questionnaire has one **deadline**, a date chosen when it is created (default: three weeks, Settings › App) and confirmed when it is first sent.
+
+- **Reminders.** Every site that has not submitted, declined or been deactivated gets an automatic reminder **1 week and 1 day before** its deadline. A site whose CDA is not final is also asked to return it. The team can still remind a site by hand at any time.
+- **When it passes.** The questionnaire shows *Past deadline*, and the project owner is notified (in app on Overview, and by email unless switched off) to **close it or extend the deadline**. Until then, sites can still submit; those answers are marked **Late**.
+- **Extend.** For the whole questionnaire, or for one site (*Extend deadline* on the site). The sites without an answer are offered an email with the new deadline, ticked by default. Reminders move with the new date. A site with a later deadline of its own keeps it, unless the new date is later.
+- **Close.** Sites without an answer can no longer open or submit it, and their drafts are not shared. The sites are offered a closing email, ticked by default. Their stage becomes *No response*. Submitted answers stay.
+- **Reopen.** A closed questionnaire can be reopened with a new deadline, the same as extending.
+- **Resend.** Resending to a site that declined or was deactivated keeps the questionnaire's deadline, or gives that site two weeks when less than one is left.
+
+Every extension, close and reopen is recorded in the activity, the site's log and Settings › Logs.
 
 ## Questionnaire content
 
@@ -139,7 +152,7 @@ Outsource's design rules apply unchanged (bold only for item names, one name-and
 
 ## Open for discussion
 
-1. Should the open period start when the CDA becomes final, when the questions wait for it? (The prototype does this.)
+1. Should the project owner be able to switch off the 1 day reminder, or set other reminder days? (Fixed at 7 and 1 days for now.)
 
 ## Later
 

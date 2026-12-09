@@ -7,7 +7,7 @@ Questionnaires (FQs) and the assistants' templates share one JSON structure, der
 ```json
 {
   "title": "Full feasibility questionnaire",
-  "weeks": 3,
+  "deadline": "2026-12-30",
   "instructions": "Optional free text: how to respond, the question deadline, who should fill it in.",
   "attachments": [
     {"id": "a1", "name": "EX-310 protocol synopsis v2.pdf", "cda": true},
@@ -25,7 +25,7 @@ Questionnaires (FQs) and the assistants' templates share one JSON structure, der
 
 - **Overview** is not stored on the questionnaire. It is built when shown from the project's scope and contact: the study summary and design, indication and population, target patients and sites, countries, milestones, eligibility criteria, counting period, facilities and equipment, site qualifications and variables.
 - **`cda`** is optional. Without it there is no CDA and nothing waits. `hold` says which parts wait until the user marks the site's CDA Final; the four presets in the editor set it: In parallel (all false), Documents wait, Questions wait, Everything waits. With `documents: true`, each attachment's own `cda` flag decides whether it waits (true by default); with `documents: false`, no attachment waits.
-- `weeks` is how long the questionnaire stays open for each site after it is sent, or after the CDA becomes final when `hold.questions` is true.
+- `deadline` is the date answers are due, for every site. A site can be given a later date of its own (stored on its recipient record with the date it was extended). Reminders go out 7 days and 1 day before; after the deadline, answers are still accepted and marked late until the questionnaire is closed (`closed: {date, by}`). Extensions are recorded in `extensions`.
 
 ## Question
 

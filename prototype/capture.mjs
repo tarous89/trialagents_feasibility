@@ -21,7 +21,8 @@ const screens = [
 ]
 const drawers = [['40-drawer-scope', 'scopeDrawer()'], ['41-drawer-send', 'sendDrawer("r1")'], ['42-drawer-cda-remind', 'messageDrawer("remind","r1","s6")'], ['43-drawer-cda-final', 'cdaFinalDrawer("s4")'], ['44-drawer-selection', 'selectionDrawer()'],
   ['45-drawer-plan-gate', 'planGate("Questionnaires are sent from Premium.")'], ['46-drawer-send-to-site', 'sendDrawer(null,["s8"],"s8")'], ['47-drawer-new-project', 'newProjectDrawer()'],
-  ['48-email-invite', 'emailPreview("siteInvite","s4","r1")'], ['49-email-cda-final', 'emailPreview("siteCdaFinal","s4","r1")'], ['50-email-cda-returned', 'emailPreview("teamCdaReturned","s4","r1")'], ['51-email-colleague', 'emailPreview("siteColleague","s6","r1")']]
+  ['48-email-invite', 'emailPreview("siteInvite","s4","r1")'], ['49-email-cda-final', 'emailPreview("siteCdaFinal","s4","r1")'], ['50-email-cda-returned', 'emailPreview("teamCdaReturned","s4","r1")'], ['51-email-colleague', 'emailPreview("siteColleague","s6","r1")'],
+  ['52-drawer-extend', 'deadlineDrawer("r1")'], ['53-drawer-extend-site', 'deadlineDrawer("r1","s5")'], ['54-drawer-close', 'closeFqDrawer("r1")'], ['56-email-deadline', 'emailPreview("teamDeadline",null,"r1")'], ['57-email-extended', 'emailPreview("siteExtended","s5","r1")']]
 const wide = []
 for (const [name, hash] of screens) {
   await page.goto(url + hash); await page.waitForTimeout(150)
@@ -30,6 +31,8 @@ for (const [name, hash] of screens) {
 }
 await page.goto(url + '#p1/sites'); await page.waitForTimeout(100)
 for (const [name, call] of drawers) { await page.evaluate('window.feasibility.' + call); await page.waitForTimeout(250); await page.screenshot({path: out + '/' + name + '.png'}); await page.keyboard.press('Escape'); await page.waitForTimeout(50) }
+await page.goto(url + '#p2/questionnaires/r21'); await page.waitForTimeout(150); await page.screenshot({path: out + '/33-questionnaire-closed.png'})
+await page.evaluate('window.feasibility.deadlineDrawer("r21")'); await page.waitForTimeout(250); await page.screenshot({path: out + '/55-drawer-reopen.png'})
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 console.log('errors:', errors.length ? errors : 'none', 'page overflow:', overflow, 'wide screens:', wide.length ? wide : 'none')
 await browser.close()

@@ -1,16 +1,18 @@
 From: "Example Bio via TrialAgents" <feasibility@trialagents.com>
 Reply-To: Alex Example <alex@example.com>
-Subject: Reminder: Full feasibility questionnaire closes 30 Dec 2026
+Subject: Reminder: Full feasibility questionnaire is due 30 Dec 2026
 
 TrialAgents Feasibility 
 
-Reminder
+Deadline coming up
 
-Full feasibility questionnaire closes 30 Dec 2026
+Full feasibility questionnaire is due 30 Dec 2026
 
 Dear Henrike,
 
-This is a reminder that Example Bio’s Full feasibility questionnaire is open until 30 Dec 2026. Your draft is saved.
+This is a reminder that your answers to Example Bio’s Full feasibility questionnaire are due by 30 Dec 2026.
+
+Your CDA is not final yet. Please return the signed copy soon, so that the documents and questions can open in time.
 
 Kind regards,
 Alex Example
@@ -24,13 +26,15 @@ Questionnaire: Full feasibility questionnaire
 
 CDA: Included. Once it is final, it opens the documents and questions 
 
-Open until: 3 weeks from when the CDA is final 
+Deadline: 30 Dec 2026 
 
 Questions: Ask in the questionnaire before you submit 
 
  
 
-Continue your answers: https://feasibility.trialagents.com/r/r1 
+Open the questionnaire: https://feasibility.trialagents.com/r/r1 
+
+Sent automatically 1 week and 1 day before the deadline, only while you have not submitted.
 
  
 

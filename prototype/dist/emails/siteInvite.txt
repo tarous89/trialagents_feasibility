@@ -24,7 +24,7 @@ Questionnaire: Full feasibility questionnaire
 
 CDA: Included. Once it is final, it opens the documents and questions 
 
-Open until: 3 weeks from when the CDA is final 
+Deadline: 30 Dec 2026 
 
 Questions: Ask in the questionnaire before you submit 
 

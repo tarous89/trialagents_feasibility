@@ -52,7 +52,8 @@ function siteActions(p, v) {
   if (!s.fq) {
     if (reqs(p).some(q => fitOf(v, q) === 'Unknown')) out.push(['Check requirements', 'data-site="' + v.id + '"']);
     if (!p.selection && p.questionnaires.length) out.push(['Send questionnaire', 'data-send-site="' + v.id + '"']);
-  } else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
+  } else if (s.label === 'Past deadline') out.push(['Extend deadline', 'data-extend="' + s.fq.id + '|' + v.id + '"'], ['Deactivate', msg('deactivate')]);
+  else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
   else if (s.label === 'Response received') {
     if (needsAssessing(p, resp)) out.push(['Assess', 'data-open-assess="' + v.id + '"']);
     out.push(['Send follow-up', 'data-open-resp="' + v.id + '" data-focus="followups"']);
@@ -79,19 +80,20 @@ function cdaCell(p, v) {
 function fqCell(p, v) {
   const s = reqStatus(p, v.id);
   if (!s.fq) return '<small class="muted">No questionnaire</small>';
-  const state = {Expired: ['Expired ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), '']}[s.label];
+  const state = {Closed: ['Closed ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), ''], 'Past deadline': ['Past deadline', 'warn']}[s.label];
+  const own = s.rec.deadline && s.rec.deadline > s.fq.deadline;
   return '<span class="cell-line wrap"><span class="item-name">' + E(s.fq.title) + '</span>' + link('View questionnaire', 'data-open-questionnaire="' + s.fq.id + '"') + '</span>' +
-    '<small class="row-sub">Sent ' + day(s.rec.sent) + (state ? '' : s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + '</small>' + (state ? tag(state[0], state[1]) : '');
+    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (state ? tag(state[0], state[1]) : '');
 }
 function responseCell(p, v) {
   const resp = respOf(p, v.id), s = reqStatus(p, v.id);
   if (s.label === 'Site declined') return tag('Declined', 'risk') + '<small class="row-sub">' + dayY(s.date) + (s.note ? ' · “' + E(s.note) + '”' : '') + '</small>';
   if (s.label === 'Waiting for CDA') return tag('Waiting for CDA', 'warn') + '<small class="row-sub">Questions open once the CDA is final</small>';
-  if (!resp) return s.fq && isOpen(s) ? tag('Awaiting') + '<small class="row-sub">Closes ' + day(expiry(s.fq, s.rec)) + '</small>' : '<small class="muted">—</small>';
+  if (!resp) return s.fq && isOpen(s) ? tag(s.label === 'Past deadline' ? 'Late' : 'Awaiting', s.label === 'Past deadline' ? 'warn' : '') + '<small class="row-sub">' + (s.label === 'Past deadline' ? 'Deadline was ' : 'Due ') + day(expiry(s.fq, s.rec)) + '</small>' : '<small class="muted">—</small>';
   const lk = link('View response', 'data-open-resp="' + v.id + '"');
-  if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? ' · closes ' + day(expiry(s.fq, s.rec)) : '') + '</small>';
+  if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? (s.label === 'Past deadline' ? ' · deadline was ' : ' · due ') + day(expiry(s.fq, s.rec)) : '') + '</small>';
   const of = resp.followups.filter(f => !f.a).length;
-  return '<span class="cell-line wrap">' + tag('Received', 'good') + lk + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
+  return '<span class="cell-line wrap">' + tag('Received', 'good') + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + lk + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
 }
 function estimateCell(p, v) {
   const resp = respOf(p, v.id);
@@ -137,7 +139,7 @@ function renderProjects() {
 /* ---------- Overview: assembled from records only ---------- */
 function fqBar(p, fq) {
   const n = k => fq.recipients.filter(rec => reqStatus(p, rec.siteId).label === k).length;
-  return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Site declined'), 'n'], [n('Expired') + n('Deactivated'), 'x']], '');
+  return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Past deadline'), 'p'], [n('Site declined'), 'n'], [n('Closed') + n('Deactivated'), 'x']], '');
 }
 function projectionPanel(p) {
   const d = p.scope.design, retro = p.scope.period?.kind === 'lookback';
@@ -150,26 +152,27 @@ function projectionPanel(p) {
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openSQ(p), of = openFollow(p), cf = cdaToFinalise(p);
   const statuses = p.sites.map(v => [v, reqStatus(p, v.id)]), withReq = statuses.filter(([, s]) => s.fq);
-  const open = statuses.filter(([, s]) => isOpen(s)), nextExp = open.map(([, s]) => expiry(s.fq, s.rec)).filter(Boolean).sort()[0];
+  const open = statuses.filter(([, s]) => isOpen(s)), nextExp = open.map(([, s]) => expiry(s.fq, s.rec)).filter(d => d && d >= D.today).sort()[0], late = p.questionnaires.filter(fq => fqState(p, fq) === 'Past deadline');
   const withCda = withReq.filter(([, s]) => s.fq.cda && !s.rec.declined), finals = withCda.filter(([, s]) => cdaStatus(s.fq, s.rec) === 'Final').length;
   const assessed = subs.length - toAssess.length, nextMs = p.scope.milestones.find(m => m.date >= D.today);
   const kpi = (k, label, value, sub, pct) => '<div class="kpi" style="--k:' + KIND[k][0] + '"><div class="kpi-head">' + kindIcon(k) + '<small>' + label + '</small></div><strong>' + value + '</strong>' + (pct != null ? meter(pct, KIND[k][0]) : '') + '<small class="kpi-sub">' + sub + '</small></div>';
   const kpis = '<div class="kpis">' +
-    kpi('response', 'Responses received', subs.length + '<span> of ' + withReq.length + '</span>', open.length ? plural(open.length, 'questionnaire') + ' open' + (nextExp ? ' · first closes ' + day(nextExp) : '') : 'No questionnaires open', withReq.length ? subs.length / withReq.length * 100 : 0) +
+    kpi('response', 'Responses received', subs.length + '<span> of ' + withReq.length + '</span>', open.length ? plural(open.length, 'site') + ' still answering' + (late.length ? ' · deadline passed' : nextExp ? ' · next deadline ' + day(nextExp) : '') : 'No questionnaires open', withReq.length ? subs.length / withReq.length * 100 : 0) +
     kpi('cda', 'CDAs final', withCda.length ? finals + '<span> of ' + withCda.length + '</span>' : '—', cf.length ? plural(cf.length, 'signed CDA') + ' waiting for you' : withCda.length ? 'None waiting for you' : 'No questionnaire with a CDA', withCda.length ? finals / withCda.length * 100 : null) +
     kpi('assessment', 'Responses assessed', assessed + '<span> of ' + subs.length + '</span>', toAssess.length ? toAssess.length + ' to assess' : subs.length ? 'All assessed' : 'Nothing to assess yet', subs.length ? assessed / subs.length * 100 : 0) +
     kpi('milestone', 'Next milestone', nextMs ? daysTo(nextMs.date) + '<span> days</span>' : '—', nextMs ? E(nextMs.text) + ' · ' + dayY(nextMs.date) : 'No upcoming milestones') + '</div>';
   const attention = [
+    ...late.map(fq => { const o = outstanding(p, fq); return ['deadline', fq.deadline, '', 'Deadline passed: ' + fq.title, submitted(p, fq.id).length + ' of ' + fq.recipients.length + ' sites answered' + (o.length ? ' · no answer yet from ' + o.map(r => V(p, r.siteId).name + (pastDeadline(fq, r) ? '' : ' (until ' + day(expiry(fq, r)) + ')')).join(', ') : '') + ' · close it or extend the deadline', link('Extend', 'data-extend="' + fq.id + '"') + link('Close', 'data-close-fq="' + fq.id + '"')]; }),
     ...oc.map(([r, c]) => ['question', c.date, r.siteId, 'Site question', c.q, link('Answer', 'data-open-resp="' + r.siteId + '" data-focus="site-questions"')]),
     ...cf.map(([fq, rec]) => ['cda', rec.cda.returned.date, rec.siteId, 'Signed CDA returned', (rec.cda.returned.side === 'sponsor' ? 'Uploaded by ' : 'Uploaded by the site · ') + rec.cda.returned.by + ' · ' + holdLower(fq), link('Mark final', 'data-cda-final="' + rec.siteId + '"')]),
     ...toAssess.map(r => { const u = unassessed(p, r).length; return ['assessment', r.submitted, r.siteId, 'Response to assess', (u ? u + ' of ' + crits(p).length + ' criteria not rated' : 'All criteria rated') + (verdictOf(p, r)?.[0] ? '' : ' · no overall verdict'), link('Assess', 'data-open-assess="' + r.siteId + '"')]; }),
     ...of.map(([r, f]) => ['followup', f.date, r.siteId, 'Follow-up awaiting reply', f.q, link('View', 'data-open-resp="' + r.siteId + '" data-focus="followups"')]),
-    ...open.filter(([v, s]) => !respOf(p, v.id)?.submitted && cdaStatus(s.fq, s.rec) !== 'Returned').map(([v, s]) => s.label === 'Waiting for CDA'
+    ...open.filter(([v, s]) => s.label !== 'Past deadline' && !respOf(p, v.id)?.submitted && cdaStatus(s.fq, s.rec) !== 'Returned').map(([v, s]) => s.label === 'Waiting for CDA'
       ? ['cda', s.rec.cda?.downloaded || s.rec.sent, v.id, 'CDA not returned', 'Sent ' + day(s.rec.sent) + (s.rec.cda?.downloaded ? ' · downloaded ' + day(s.rec.cda.downloaded) : ' · not downloaded'), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]
-      : ['questionnaire', s.date, v.id, 'No response yet', s.fq.title + ' · ' + s.label.toLowerCase() + ' · closes ' + day(expiry(s.fq, s.rec)), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]),
+      : ['questionnaire', s.date, v.id, 'No response yet', s.fq.title + ' · ' + s.label.toLowerCase() + ' · due ' + day(expiry(s.fq, s.rec)), link('Remind', 'data-message="remind|' + s.fq.id + '|' + v.id + '"')]),
     ...statuses.filter(([v, s]) => !s.fq && ['Shortlist', 'Pre-selected'].includes(v.segment) && !p.selection).map(([v]) => ['questionnaire', '', v.id, 'No questionnaire sent', 'Stage: ' + v.segment, link('Send questionnaire', 'data-send-site="' + v.id + '"')]),
   ];
-  const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + siteName(p, vid) + ' <span class="muted">·</span> ' + E(w) + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
+  const attRows = attention.map(([k, d, vid, w, t, b]) => '<div class="feed-row">' + kindIcon(k) + '<div><span class="feed-title">' + (vid ? siteName(p, vid) + ' <span class="muted">·</span> ' + E(w) : '<span class="item-name">' + E(w) + '</span>') + '</span><small class="row-sub">' + E(t) + '</small></div><div class="feed-end">' + (d ? '<small class="muted">' + day(d) + '</small>' : '') + b + '</div></div>').join('');
   const segs = SEGMENTS.map(sg => [sg, p.sites.filter(v => stageOf(p, v) === sg)]).filter(([, vs]) => vs.length);
   const segPanel = segs.length ? '<div class="pad" style="padding-top:0"><span class="seg-bar">' + segs.map(([sg, vs]) => '<i style="flex:' + vs.length + ';background:' + SEG_COLOR[sg] + '" title="' + sg + ': ' + vs.length + '"></i>').join('') + '</span>' +
     segs.map(([sg, vs]) => '<div class="seg-row">' + segDot(sg) + '<span class="seg-name">' + E(sg) + '</span><span class="seg-n">' + vs.length + '</span><span class="seg-sites">' + vs.map(v => siteName(p, v.id)).join(', ') + '</span></div>').join('') + '</div>' : '<p class="pad">No sites yet.</p>';
@@ -241,7 +244,7 @@ function siteDrawer(sid) {
   const p = P(), v = V(p, sid), s = reqStatus(p, sid);
   const fitRows = reqs(p).map(q => { const [val, src] = v.fit?.[q.id] || ['Unknown', '']; return '<div class="assess-row"><span>' + E(q.text) + ' ' + levelTag(q.level) + '<small class="row-sub">' + (src ? E(src) : 'No source yet') + '</small></span><select class="mark mark-' + val.split(' ')[0] + '" data-fit="' + sid + ':' + q.id + '" aria-label="Requirement">' + FIT.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>'; }).join('');
   const progress = '<div class="progress-grid"><span class="label">Latest update</span><span>' + latestCell(p, v) + '</span><span class="label">Actions</span><span>' + actionsCell(p, v) + '</span>' +
-    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) && expiry(s.fq, s.rec) ? '<small class="row-sub">Open until ' + dayY(expiry(s.fq, s.rec)) + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
+    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
   const comments = (v.comments || []).map(c => '<div class="note-entry">' + meta(c.by, c.date) + '<p>' + E(c.text) + '</p></div>').join('') || '<p class="muted" style="font-size:14px">No comments yet.</p>';
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Sent: 'questionnaire', Received: 'response'}[k] || (KIND[String(k).toLowerCase()] ? String(k).toLowerCase() : 'note'));
   const log = [...events(p, sid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));

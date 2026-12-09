@@ -31,8 +31,10 @@ Sent only when someone acts, except the reminders. The user sees and can edit th
 | `siteInvite` | A questionnaire is sent. Says whether a CDA comes with it and what it opens | The site contacts chosen in the send panel | Open the questionnaire |
 | `siteCdaReminder` | *Remind* while the CDA is not final, or automatically after the days in Settings › App | The questionnaire's contacts | Open the CDA |
 | `siteCdaFinal` | Optional, ticked by default: the user marks a CDA final and something was waiting for it | The questionnaire's contacts | Open the questionnaire |
-| `siteReminder` | *Remind* once the questions are open, or automatically before the questionnaire closes | The questionnaire's contacts | Open the questionnaire / Continue your answers |
-| `siteResend` | *Resend* after a decline, expiry or deactivation. The CDA status is kept | The questionnaire's contacts | Open the questionnaire |
+| `siteReminder` | *Remind* once the questions are open, or automatically **1 week and 1 day before the deadline** to sites that have not submitted, declined or been deactivated. Asks for the CDA too when it is not final | The questionnaire's contacts | Open the questionnaire / Continue your answers |
+| `siteExtended` | *Extend deadline* (whole questionnaire or one site) or *Reopen*, ticked by default. Sites with a later deadline of their own are left out | The contacts of each site without an answer | Open the questionnaire |
+| `siteClosed` | *Close questionnaire*, ticked by default | The contacts of each site without an answer | None; the link stops working |
+| `siteResend` | *Resend* after a decline or deactivation; keeps the deadline, or two weeks if less than one is left. The CDA status is kept | The questionnaire's contacts | Open the questionnaire |
 | `siteDeactivated` | *Deactivate* | The questionnaire's contacts | None; the link stops working |
 | `siteAnswer` | An answer to a site's question | The person who asked | Open the questionnaire |
 | `siteFollowUp` | A follow-up after submission | That site | Reply in TrialAgents |
@@ -53,7 +55,7 @@ Sent only when someone acts, except the reminders. The user sees and can edit th
 | `teamFollowUpReply` | A site answers a follow-up | The person who sent the follow-up | Follow-up reply |
 | `teamDeclined` | A site declines | The project owner | Site declined |
 | `teamCdaReturned` | A site uploads its signed CDA | The project owner | Signed CDA returned |
-| `teamClosing` | At the lead time in Settings › App, for each site that has not submitted | The project owner | Questionnaire closing |
+| `teamDeadline` | The day after a questionnaire's deadline, if sites have not answered and it is not closed. Lists the sites without an answer and links to *Close or extend* | The project owner | Deadline passed |
 | `teamWeekly` | Mondays: responses to assess, signed CDAs to confirm, open questions | Each member, for the projects they own | Weekly summary (off by default) |
 
 ## Confirming before sending
@@ -68,7 +70,7 @@ The Pipeline and Outsource outbox:
 - A worker sends due rows through Resend with an `Idempotency-Key` per row, retrying with backoff `least(3600, 30 * (attempts + 1))` seconds.
 - Before a team email, the worker checks `member.preferences[category] !== false`. Site emails have no category.
 - Site emails need Premium at the time of the action.
-- Scheduled rows are dropped when they no longer apply: a CDA reminder once the CDA is returned or final; a questionnaire reminder or closing notice once the site has submitted, declined or been deactivated. When the questions wait for the CDA, the close date (and so the reminder) is counted from the day the CDA is final.
+- Scheduled rows are dropped when they no longer apply: a CDA reminder once the CDA is returned or final; a questionnaire reminder once the site has submitted, declined or been deactivated, or the questionnaire is closed. Reminders are scheduled at 7 days and 1 day before the site's deadline (`rec.deadline` if later, else the questionnaire's); extending reschedules them, and a reminder whose date has passed is not sent. `teamDeadline` is scheduled for the day after the questionnaire's deadline and dropped if it is closed or extended before then.
 - Every sent email is recorded in the site's communication log and in Settings › Logs.
 
 ## What the prototype does

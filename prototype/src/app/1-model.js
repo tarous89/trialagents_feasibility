@@ -42,7 +42,7 @@ const I = {
 // One colour and icon per kind of event, used on Overview, Sites and the site panel.
 const KIND = {questionnaire: ['#3354ac', 'questionnaires'], response: ['#14644e', 'responses'], question: ['#8538a4', 'question'], followup: ['#cd6835', 'followup'],
   assessment: ['#1f7a8c', 'assessment'], qualification: ['#5f7d2a', 'shield'], decline: ['#c8553f', 'decline'], note: ['#536478', 'note'], cda: ['#8a5a2b', 'sign'],
-  colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites']};
+  colleague: ['#536478', 'people'], selection: ['#14644e', 'select'], milestone: ['#536478', 'flag'], meeting: ['#536478', 'calendar'], site: ['#536478', 'sites'], deadline: ['#b5532f', 'calendar']};
 const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'FQ sent': '#5b7bd0', 'CDA pending': '#8a5a2b', 'FQ received': '#1f7a8c', Declined: '#b0695a', 'No response': '#8b97a3',
   'Pre-selected': '#3354ac', Selected: '#2f8a64', Backup: '#7fb89c', 'On hold': '#e0a72e', 'Not selected': '#c8553f'};
 const A = window.FEASIBILITY_MARKS || {ChatGPT: '', Claude: ''};
@@ -107,9 +107,24 @@ function holdText(fq) {
 const holdLower = fq => holdText(fq).replace(/^(?!CDA)./, ch => ch.toLowerCase());
 // What waits, as a noun phrase for sentences: 'the documents and questions', 'everything' or ''.
 const heldParts = fq => { const h = fq.cda?.hold || {}, parts = HOLD_PARTS.filter(([k]) => h[k]).map(([, l]) => l.toLowerCase()); return !parts.length ? '' : parts.length === 3 ? 'everything' : 'the ' + parts.join(' and '); };
-// The open period starts at sending, or when the CDA becomes final if the questions wait for it.
-const opensOn = (fq, rec) => fq.cda?.hold?.questions ? rec.cda?.final?.date || '' : rec.sent;
-const expiry = (fq, rec) => { const o = opensOn(fq, rec); return o ? addDays(o, fq.weeks * 7) : ''; };
+// Deadline: one date per questionnaire; a site can have a later one when the team extends it for that site only.
+// Sites without an answer are reminded 7 days and 1 day before. After the deadline, late answers are still
+// accepted until the team closes the questionnaire or extends the deadline.
+const REMINDER_DAYS = [7, 1];
+const expiry = (fq, rec) => rec?.deadline && rec.deadline > fq.deadline ? rec.deadline : fq.deadline;
+const pastDeadline = (fq, rec) => !fq.closed && !!fq.deadline && expiry(fq, rec) < D.today;
+const isLate = (fq, rec, resp) => !!resp?.submitted && resp.submitted > expiry(fq, rec);
+const defaultDeadline = () => addDays(D.today, 21);
+// Sites still expected to answer: sent, not submitted, not declined or deactivated.
+const outstanding = (p, fq) => fq.recipients.filter(rec => !rec.declined && !rec.deactivated && !respOf(p, rec.siteId)?.submitted);
+// Draft, Open, Past deadline (the questionnaire's deadline has passed and nobody has closed or extended it) or Closed.
+// Sites given a later deadline of their own stay open for that site until it passes.
+function fqState(p, fq) {
+  if (!fq.recipients.length) return 'Draft';
+  if (fq.closed) return 'Closed';
+  return fq.deadline < D.today ? 'Past deadline' : 'Open';
+}
+const FQ_STATE_CLS = {Draft: '', Open: 'info', 'Past deadline': 'warn', Closed: ''};
 function reqStatus(p, sid) {
   const x = recipientOf(p, sid);
   if (!x) return {label: 'No questionnaire', cls: 'warn'};
@@ -117,8 +132,9 @@ function reqStatus(p, sid) {
   if (resp?.submitted) return {label: 'Response received', cls: 'good', date: resp.submitted, fq, rec};
   if (rec.declined) return {label: 'Site declined', cls: 'risk', date: rec.declined[0], note: rec.declined[1], fq, rec};
   if (rec.deactivated) return {label: 'Deactivated', cls: '', date: rec.deactivated[0], fq, rec};
+  if (fq.closed) return {label: 'Closed', cls: '', date: fq.closed.date, fq, rec};
+  if (pastDeadline(fq, rec)) return {label: 'Past deadline', cls: 'warn', date: expiry(fq, rec), fq, rec};
   if (waits(fq, rec, 'questions')) return {label: 'Waiting for CDA', cls: 'warn', date: rec.sent, fq, rec};
-  if (expiry(fq, rec) < D.today) return {label: 'Expired', cls: '', date: expiry(fq, rec), fq, rec};
   if (resp) return {label: 'In progress', cls: 'info', date: resp.started, fq, rec};
   if (rec.opened) return {label: 'Opened', cls: 'info', date: rec.opened, fq, rec};
   return {label: 'Sent', cls: 'info', date: rec.sent, fq, rec};
@@ -130,10 +146,10 @@ function stageOf(p, v) {
   const s = reqStatus(p, v.id);
   if (s.label === 'Response received') return 'FQ received';
   if (s.label === 'Site declined') return 'Declined';
-  if (s.label === 'Expired' || s.label === 'Deactivated') return 'No response';
+  if (s.label === 'Closed' || s.label === 'Deactivated') return 'No response';
   return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';
 }
-const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA'].includes(s.label);
+const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA', 'Past deadline'].includes(s.label);
 const crits = p => p.scope.criteria;
 const assessOf = (p, resp) => p.assessments[resp.id] || (p.assessments[resp.id] = {});
 const verdictOf = (p, resp) => p.verdicts[resp.id];
@@ -211,6 +227,12 @@ function assessSummary(p, resp) {
 
 /* ---------- Activity, derived from records ---------- */
 // Each event: [date, kind, text, siteId, siteName].
+// Reminders the app sent on its own: 7 and 1 days before the site's deadline, if it had not answered, declined or been deactivated by then.
+function autoReminders(p, fq, rec) {
+  const resp = respOf(p, rec.siteId), dl = expiry(fq, rec);
+  return dl ? REMINDER_DAYS.map(n => [addDays(dl, -n), n]).filter(([d]) => d > rec.sent && d <= D.today && !(fq.closed && fq.closed.date <= d) && !(resp?.submitted && resp.submitted <= d) && !(rec.declined && rec.declined[0] <= d) && !(rec.deactivated && rec.deactivated[0] <= d)) : [];
+}
+const nextReminder = (p, fq, rec) => { const dl = expiry(fq, rec); return dl && !fq.closed && !respOf(p, rec.siteId)?.submitted && !rec.declined && !rec.deactivated ? REMINDER_DAYS.map(n => addDays(dl, -n)).find(d => d > D.today) : ''; };
 function events(p, onlySite) {
   const ev = [], vn = id => V(p, id)?.name || 'A site', want = id => !onlySite || id === onlySite;
   for (const fq of p.questionnaires) for (const rec of fq.recipients) {
@@ -222,6 +244,8 @@ function events(p, onlySite) {
     if (c.returned) ev.push([c.returned.date, 'cda', c.returned.side === 'sponsor' ? c.returned.by + ' uploaded the signed CDA' : 'Signed CDA uploaded by ' + c.returned.by, rec.siteId]);
     if (c.final) ev.push([c.final.date, 'cda', c.final.by + ' marked the CDA final' + (c.final.note ? ': ' + c.final.note : ''), rec.siteId]);
     if (rec.reminded) ev.push([rec.reminded, 'questionnaire', 'Reminder sent', rec.siteId]);
+    for (const [d, n] of autoReminders(p, fq, rec)) ev.push([d, 'deadline', 'Automatic reminder: ' + (n === 1 ? '1 day' : n === 7 ? '1 week' : n + ' days') + ' before the deadline', rec.siteId]);
+    if (rec.deadline && rec.deadline > fq.deadline) ev.push([rec.extended || rec.sent, 'deadline', 'Deadline extended for this site to ' + dayY(rec.deadline), rec.siteId]);
     if (rec.declined) ev.push([rec.declined[0], 'decline', 'Declined: “' + rec.declined[1] + '”', rec.siteId]);
     if (rec.deactivated) ev.push([rec.deactivated[0], 'questionnaire', 'Questionnaire deactivated', rec.siteId]);
   }
@@ -242,6 +266,11 @@ function events(p, onlySite) {
     for (const n of p.scope.notes) ev.push([n.date, 'note', n.by + ' added an internal note', '']);
     for (const v of p.sites) if (v.suggested) ev.push([v.suggested.date, 'site', v.suggested.by + ' suggested the site', v.id]);
     if (p.selection) ev.push([p.selection.date, 'selection', 'Selection recorded', '']);
+    for (const fq of p.questionnaires) {
+      for (const x of fq.extensions || []) if (!x.sites) ev.push([x.date, 'deadline', x.by + ' extended the deadline of ' + fq.title + ' to ' + dayY(x.to), '']);
+      if (fq.closed) ev.push([fq.closed.date, 'deadline', fq.closed.by + ' closed ' + fq.title, '']);
+      else if (fqState(p, fq) === 'Past deadline') ev.push([fq.deadline, 'deadline', 'Deadline passed: ' + fq.title, '']);
+    }
   }
   if (p.selection) for (const [o, [k, d]] of Object.entries(p.selection.notices)) if (d && want(o)) ev.push([d, 'selection', k + ' notice sent', o]);
   return ev.filter(e => e[0]).sort((a, b) => b[0].localeCompare(a[0])).map(e => [...e, e[3] ? vn(e[3]) : '']);
