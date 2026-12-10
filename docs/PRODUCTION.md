@@ -275,9 +275,14 @@ Each result carries the coverage line the search returns: EU/EEA trials in CTIS.
 
 What a result row holds:
 - **Sites:** name, country, rank, trial counts in the therapeutic area and the disease, phases, latest trial year, top sponsors, and three evidence trials.
-- **Investigators:** name, department and their sites, as recorded on trial applications.
+- **Investigators:** name, department, their sites and the contact email recorded on trial applications, when there is one.
 
-**Recorded contact emails are left out of what assistants see.** This follows the rule that assistants do not research named people for contacts. The user adds contacts they have. *(Decision needed, see the open questions in [BUILD_PLAN.md](BUILD_PLAN.md#decisions-before-building).)*
+**Recorded contact emails pass through, labelled.** A site's recorded contact and each investigator's email come with the note "recorded on a CTIS trial application; not verified as a current contact" (decision D1, 10 Dec 2026).
+- An assistant may propose them as site contacts. It adds one only once the user approves it.
+- A contact added this way keeps `source: 'CTIS record'` and the trial it came from, so the site panel shows where the address came from.
+- Assistants still never search the web or elsewhere for people's contact details.
+
+The public Privacy page says that recorded contacts come from public EU CTIS records. It refers to Intel's section on professionals named in clinical-trial records, which covers removal on request.
 
 The Intel search can take minutes on a large cohort. The MCP ingress allows 120 s. The search therefore runs as a job:
 1. `directory.search` starts it, or returns the finished page when Intel's 90-minute result cache has it.

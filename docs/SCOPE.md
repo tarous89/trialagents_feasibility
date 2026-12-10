@@ -136,7 +136,7 @@ In the app, sites are added by hand. Assistants can suggest sites from three sou
 2. web search, for other regions and for non-interventional work;
 3. the user's own lists. The assistant reads a pasted list or an uploaded CSV or Excel file; **the app itself parses no files**.
 
-Assistants do not research named people to find contacts.
+Assistants do not search the web or elsewhere for people's contact details. Contacts recorded on CTIS trial applications come with the Intel rankings, marked as unverified, and are added only once the user approves.
 
 ## Templates
 

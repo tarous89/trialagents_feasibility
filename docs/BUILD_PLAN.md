@@ -99,14 +99,14 @@ Checks against the real hosts are listed in RELEASE.md for the user.
 
 ## Decisions before building
 
-These were open when the plan was written. The defaults below apply unless the user's answers in the conversation say otherwise. In that case the session updates this table first.
+The user answered D1–D4 on 10 Dec 2026 (D2–D4 as the defaults below; D1 as marked). D5–D8 are the defaults the session applies.
 
 | # | Question | Default |
 | --- | --- | --- |
-| D1 | Where do assistants get ranked sites and investigators? | The server calls the same TrialAgents Intel search as Site Agent (`/internal/site-agent/search`, as a job, [PRODUCTION.md](PRODUCTION.md#site-directory)). Recorded contact emails are left out; the user adds contacts |
-| D2 | Plan and price | Free and Premium at €249 a month, including the team. Stored `premium`; lookup key `trialagents_feasibility_premium_eur_249_monthly_v1` |
-| D3 | The public prototype at `feasibility.trialagents.com` | The Intel PR replaces it with the signed-in app. A new account starts with the example project. The prototype stays in this repository for reference |
-| D4 | Other repositories | The session pushes branches and opens PRs in `intel_agent_app` and `intel_mcp`, and never merges |
+| D1 | Where do assistants get ranked sites and investigators? | The server calls the same TrialAgents Intel search as Site Agent (`/internal/site-agent/search`, as a job, [PRODUCTION.md](PRODUCTION.md#site-directory)). **Answered 10 Dec 2026:** recorded contact emails pass through, labelled "recorded on a CTIS trial application; not verified", and are added as contacts only once the user approves |
+| D2 | Plan and price | **Answered:** Free and Premium at €249 a month, including the team. Stored `premium`; lookup key `trialagents_feasibility_premium_eur_249_monthly_v1` |
+| D3 | The public prototype at `feasibility.trialagents.com` | **Answered:** the Intel PR replaces it with the signed-in app. A new account starts with the example project. The prototype stays in this repository for reference |
+| D4 | Other repositories | **Answered:** the session pushes branches and opens PRs in `intel_agent_app` and `intel_mcp`, and never merges |
 | D5 | Reminder days | Fixed at 7 days and 1 day before the deadline (SCOPE's open question 1). CDA reminder days are a setting (default 7, 0 turns it off) |
 | D6 | Listing developer, contact, artwork | Atlas Consulting, contact@trialagents.com. The TrialAgents mark from Outsource's assets until Feasibility artwork exists |
 | D7 | Site Agent's "Feasibilities" teaser on site.trialagents.com | Left unchanged |
@@ -177,7 +177,7 @@ prototype/   unchanged reference (its build keeps working)
   - every email path checked for the example and the plan;
   - the scheduler: reminders at 7 and 1 days, CDA reminders, the deadline notice, the weekly summary, rescheduling.
 - `example.mjs`: the prototype's project p1 with relative dates. It keeps CHU Val-de-Saône submitted and unrated, and Ospedale San Lorenzo's CDA Returned.
-- `directory.mjs`: the Intel search client. It handles the job table, the 90 s wait, the busy answer and coverage, and strips contact emails (D1). It takes an injected `fetch` so tests use a stub.
+- `directory.mjs`: the Intel search client. It handles the job table, the 90 s wait, the busy answer and coverage, and labels recorded contact emails (D1). It takes an injected `fetch` so tests use a stub.
 
 **Check.** `tests/server.test.mjs` runs on `hostDb(new PGlite())`. It follows Outsource's 16 tests, adapted, and adds:
 - **CDA:**
@@ -200,7 +200,7 @@ prototype/   unchanged reference (its build keeps working)
 - **Example project:** every path that emails is refused, including notices, CDA Final with email, extend and close with email. The example workspace has zero mail rows.
 - **Logs:** each filter, pages of 10, `total`.
 - **Plans:** Free gets 402 on each send and on team invites; Premium allows them; a lapsed plan removes members.
-- **Directory:** a stubbed Intel answer is ranked, paged and stripped of emails; a timeout gives `running`; 429 gives busy.
+- **Directory:** a stubbed Intel answer is ranked and paged, with recorded emails labelled; a contact added from it keeps its CTIS source; a timeout gives `running`; 429 gives busy.
 
 ### 3. Site page server
 
