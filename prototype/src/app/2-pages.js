@@ -87,7 +87,7 @@ function fqCell(p, v) {
   const state = {Closed: ['Closed ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), ''], 'Past deadline': ['Past deadline', 'warn']}[s.label];
   const own = s.rec.deadline && s.rec.deadline > s.fq.deadline;
   return '<span class="cell-line wrap"><span class="item-name">' + E(s.fq.title) + '</span>' + link('View questionnaire', 'data-open-questionnaire="' + s.fq.id + '"') + '</span>' +
-    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (s.label === 'Response received' ? doneTag(v.id) : state ? tag(state[0], state[1]) : '');
+    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (state ? tag(state[0], state[1]) : '');
 }
 function responseCell(p, v) {
   const resp = respOf(p, v.id), s = reqStatus(p, v.id);
@@ -98,12 +98,6 @@ function responseCell(p, v) {
   if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? (s.label === 'Past deadline' ? ' · deadline was ' : ' · due ') + day(expiry(s.fq, s.rec)) : '') + '</small>';
   const of = resp.followups.filter(f => !f.a).length;
   return '<span class="cell-line wrap">' + doneTag(v.id) + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
-}
-function estimateCell(p, v) {
-  const resp = respOf(p, v.id);
-  if (!resp?.submitted) return '<small class="muted">—</small>';
-  const i = indicators(p, resp), parts = [i.enrolment_rate != null ? num(i.enrolment_rate) + ' a month' : '', i.screen_failure != null ? i.screen_failure + '% screen failure' : '', i.startup_weeks != null ? i.startup_weeks + ' weeks to start' : ''].filter(Boolean);
-  return '<span class="estimate"><strong>' + num(i.eligible) + '</strong> eligible ' + periodShort(p.scope) + '</span>' + (parts.length ? '<small class="row-sub">' + parts.join(' · ') + '</small>' : '');
 }
 function assessCell(p, v) {
   const resp = respOf(p, v.id), a = assessSummary(p, resp);
@@ -237,11 +231,11 @@ function renderSites(p) {
     const s = reqStatus(p, v.id), a = assessSummary(p, respOf(p, v.id)), cda = s.fq ? cdaStatus(s.fq, s.rec) || 'No CDA' : '';
     return (!f.q || (v.name + ' ' + v.loc + ' ' + v.pi).toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || stageOf(p, v) === f.segment) && (!f.cda || cda === f.cda) && (!f.fq || s.label === f.fq) && (!f.assessment || a?.state === f.assessment);
   };
-  const cols = 'grid-template-columns: 48px 240px 150px 240px 220px 170px 200px 230px 210px 190px 250px;';
+  const cols = 'grid-template-columns: 48px 240px 150px 240px 220px 170px 200px 230px 210px 250px;';
   const rows = p.sites.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', siteName(p, v.id) + '<small class="row-sub">' + E(v.loc) + ' · ' + E(v.pi) + '</small>' + (v.suggested ? '<small class="row-sub"><span class="tag ai">Suggested by ' + E(v.suggested.by) + '</span></small>' : ''),
-    segSelect(p, v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), estimateCell(p, v), assessCell(p, v)]));
-  return head + filters + list(cols, ['Rank', 'Site', 'Stage', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Estimate', 'Assessment'], rows, 2200, 'site-table') +
-    '<p class="muted small-note">Scroll sideways for CDA, requirements, questionnaire, response, estimate and assessment; rank and site stay in view. Requirements are the scope’s facilities and site qualifications.</p>';
+    segSelect(p, v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), assessCell(p, v)]));
+  return head + filters + list(cols, ['Rank', 'Site', 'Stage', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Assessment'], rows, 2010, 'site-table') +
+    '<p class="muted small-note">Scroll sideways for CDA, requirements, questionnaire, response and assessment; rank and site stay in view. Requirements are the scope’s facilities and site qualifications.</p>';
 }
 function cdaSteps(fq, rec) {
   const c = rec.cda || {}, st = cdaStatus(fq, rec), at = CDA_STEPS.indexOf(st);
@@ -263,7 +257,7 @@ function siteDrawer(sid) {
   const p = P(), v = V(p, sid), s = reqStatus(p, sid);
   const fitRows = reqs(p).map(q => { const [val, src] = v.fit?.[q.id] || ['Unknown', '']; return '<div class="assess-row"><span>' + E(q.text) + ' ' + levelTag(q.level) + '<small class="row-sub">' + (src ? E(src) : 'No source yet') + '</small></span><select class="mark mark-' + val.split(' ')[0] + '" data-fit="' + sid + ':' + q.id + '" aria-label="Requirement">' + FIT.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>'; }).join('');
   const progress = '<div class="progress-grid"><span class="label">Latest update</span><span>' + latestCell(p, v) + '</span><span class="label">Actions</span><span>' + actionsCell(p, v) + '</span>' +
-    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
+    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
   const comments = (v.comments || []).map(c => '<div class="note-entry">' + meta(c.by, c.date) + '<p>' + E(c.text) + '</p></div>').join('') || '<p class="muted" style="font-size:14px">No comments yet.</p>';
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Sent: 'questionnaire', Received: 'response'}[k] || (KIND[String(k).toLowerCase()] ? String(k).toLowerCase() : 'note'));
   const log = [...events(p, sid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
@@ -272,7 +266,9 @@ function siteDrawer(sid) {
   const material = '<p class="muted" style="font-size:13px;margin:0 0 8px">Kept on the site for anything before or after selection: visit reports, budgets, contract drafts. Never shown to the site.</p>' +
     ((v.files || []).length ? '<div class="site-files">' + v.files.map(f => '<div class="site-file">' + fileChips([f]) + meta(f.by, f.date) + '</div>').join('') + '</div>' : '') +
     '<label class="file-btn">' + i15(I.upload) + ' Add files<input type="file" multiple hidden data-site-file="' + sid + '"></label>' +
-    '<h3 class="sub-h" style="margin-top:14px">Checklist' + ((v.checklist || []).length ? ' · ' + done + ' of ' + v.checklist.length + ' done' : '') + '</h3><div class="checklist">' + (v.checklist || []).map(([t, dn, dt], i) => '<label><input type="checkbox" data-check="' + sid + ':' + i + '"' + (dn ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label>').join('') + '</div><div class="inline-add"><input placeholder="e.g. Site initiation visit" id="new-check"><button type="button" data-check-add="' + sid + '">Add</button></div>';
+    '<h3 class="sub-h" style="margin-top:14px">Checklist' + ((v.checklist || []).length ? ' · ' + done + ' of ' + v.checklist.length + ' done' : '') + '</h3>' +
+    '<p class="muted" style="font-size:13px;margin:0 0 10px">Your own steps for this site, typically after selection (budget, contract, ethics, initiation visit). Add a step below, tick it when done, remove it with ✕. Never shown to the site.</p>' +
+    '<div class="checklist">' + (v.checklist || []).map(([t, dn, dt], i) => '<div class="check-row"><label><input type="checkbox" data-check="' + sid + ':' + i + '"' + (dn ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label><button type="button" class="check-del" data-check-del="' + sid + ':' + i + '" title="Remove this step" aria-label="Remove ' + E(t) + '">✕</button></div>').join('') + '</div><div class="inline-add"><input placeholder="e.g. Site initiation visit" id="new-check"><button type="button" data-check-add="' + sid + '">Add</button></div>';
   drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this site on ' + day(v.suggested.date) + '. Sources: ' + v.suggested.sources.map(E).join('; ') + '. Check them before you keep it.</span><span class="example-actions"><button type="button" class="primary" data-accept="' + sid + '">Keep</button><button type="button" data-dismiss="' + sid + '">Remove</button></span></div>' : '') +
     '<p class="muted" style="margin:0 0 14px">' + E(v.dept) + ' · ' + E(v.loc) + ' · Investigator ' + E(v.pi) + '</p><div class="risk-summary">' + progress + '</div>' +
     '<label class="field">Stage' + segSelect(p, v, 'data-segment') + '</label>' +

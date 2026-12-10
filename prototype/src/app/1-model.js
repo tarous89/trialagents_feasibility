@@ -61,7 +61,7 @@ const CDA_CLS = {Sent: '', Downloaded: 'info', Returned: 'warn', Final: 'good'};
 const HOLD_PARTS = [['overview', 'Study overview', 'The scope shown to sites: summary, design, criteria, facilities, variables and milestones'], ['documents', 'Documents', 'The questionnaire’s files. Each file also has its own lock'], ['questions', 'Questions', 'The sections and questions: the site cannot read, answer or submit them']];
 const PRESETS = [['In parallel', {overview: false, documents: false, questions: false}], ['Documents wait', {overview: false, documents: true, questions: false}], ['Questions wait', {overview: false, documents: false, questions: true}], ['Everything waits', {overview: true, documents: true, questions: true}]];
 const S = {
-  surface: 'sponsor', view: 'overview', projectId: 'p1', returnTo: null, logQ: '',
+  surface: 'sponsor', view: 'overview', projectId: 'p1', returnTo: null, logF: {q: '', project: '', member: '', source: '', action: '', from: '', to: ''}, logPage: 1,
   qId: null, qTab: 'overview', building: null, draft: null,
   respId: null, atab: 'Table', atQ: null, atHighlight: null, agroups: {assess: true}, ahide: [], viewId: null,
   sf: {q: '', segment: '', cda: '', fq: '', response: '', assessment: ''}, af: {segment: '', show: '', verdict: ''}, settingsTab: 'Personal',

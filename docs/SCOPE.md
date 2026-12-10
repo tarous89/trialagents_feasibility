@@ -14,7 +14,7 @@ A sponsor (or anyone running feasibility for a study) drafts a **feasibility que
 | Request (RFP, RFI) | Questionnaire (FQ), with an optional CDA |
 | Pricing question | Budget question with line items the user defines |
 | Award to one vendor | Selection of several sites, with backups |
-| Onboarding checklist | Material stored on each site: files, notes, log and a checklist |
+| Onboarding checklist | Material stored on each site: files, notes, log and a checklist. The checklist is the team's own steps for the site (budget, contract, ethics, initiation visit): added, ticked and removed in the site panel, never shown to the site |
 | CRO directory | Site and investigator rankings from TrialAgents Intel, through the assistants only |
 
 ## Hosting and plans
@@ -96,6 +96,8 @@ Each questionnaire has one **deadline**, a date chosen when it is created (defau
 - **Resend.** Resending to a site that declined or was deactivated keeps the questionnaire's deadline, or gives that site two weeks when less than one is left.
 
 Every extension, close and reopen is recorded in the activity, the site's log and Settings › Logs.
+
+**Settings › Logs** is the team audit history: search, and filter by project, member, source (the app, Claude or ChatGPT), action and date range; 10 entries a page.
 
 ## Questionnaire content
 

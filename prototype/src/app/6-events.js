@@ -189,6 +189,9 @@ document.addEventListener('click', e => {
   if (d.addContact) return drawer('Add contact', '<div class="grid"><label class="field">Name<input></label><label class="field">Title<input></label></div><label class="field">Email<input type="email"></label>', '<button type="button" class="primary" data-done="Prototype: contact would be added">Save</button>');
   if (d.comment) { const v = $('#new-comment').value.trim(); if (!v) return; V(p, d.comment).comments.push({date: D.today, by: D.user.name, text: v}); return siteDrawer(d.comment); }
   if (d.log) { const text = $('#log-text').value.trim(); if (!text) return notify('Describe the entry first'); const v = V(p, d.log); (v.log = v.log || []).push({date: $('#log-date').value || D.today, kind: $('#log-kind').value, text, by: D.user.name}); return siteDrawer(d.log); }
+  if (d.logPage) { S.logPage = +d.logPage; render(); return $('.audit-panel')?.scrollIntoView({block: 'start'}); }
+  if (d.logReset != null) { S.logF = {q: '', project: '', member: '', source: '', action: '', from: '', to: ''}; S.logPage = 1; return render(); }
+  if (d.checkDel) { const [sid, i] = d.checkDel.split(':'); V(p, sid).checklist.splice(+i, 1); render(); return siteDrawer(sid); }
   if (d.checkAdd) { const text = $('#new-check').value.trim(); if (!text) return notify('Name the step first'); (V(p, d.checkAdd).checklist = V(p, d.checkAdd).checklist || []).push([text, false, '']); return siteDrawer(d.checkAdd); }
   if (d.accept) { delete V(p, d.accept).suggested; notify('Kept on the longlist'); render(); return siteDrawer(d.accept); }
   if (d.dismiss) { p.sites = p.sites.filter(v => v.id !== d.dismiss); closeDrawer(); notify('Removed'); return render(); }
@@ -218,6 +221,7 @@ document.addEventListener('change', e => {
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
   if (d.cdaUpload) { const v = V(p, d.cdaUpload), {rec} = recipientOf(p, d.cdaUpload), f = t.files[0]; if (!f) return; rec.cda = rec.cda || {}; rec.cda.returned = {date: D.today, by: D.user.name, side: 'sponsor', file: fileOf(f)}; notify('Signed copy saved. The CDA shows Returned until you mark it final.'); render(); return siteDrawer(d.cdaUpload); }
   if (d.supCdaUpload != null) { const {rec} = recipientOf(SUP, SUP_SITE), f = t.files[0], who = contact(SUP, V(SUP, SUP_SITE).contacts[0].id); if (!f) return; rec.cda = rec.cda || {}; rec.cda.downloaded = rec.cda.downloaded || D.today; rec.cda.returned = {date: D.today, by: who.name, side: 'site', file: fileOf(f)}; notify('Prototype: signed CDA uploaded. ' + org() + ' sees Returned' + (D.prefs.cda ? ' and ' + D.user.name + ' is emailed' : '') + '.'); return render(); }
+  if (d.logf) { S.logF[d.logf] = t.value; S.logPage = 1; return render(); }
   if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; render(); return columnsDrawer(); }
   if (d.acolgroup) { const g = assessGroups(p, Q(p, S.atQ), submitted(p, S.atQ)).find(x => x.id === d.acolgroup), ids = g.cols.map(c => c.id); S.ahide = t.checked ? S.ahide.filter(x => !ids.includes(x)) : [...new Set([...S.ahide, ...ids])]; if (t.checked) S.agroups[g.id] = true; render(); return columnsDrawer(); }
   if (d.af) { if (d.af === 'questionnaire') S.atQ = t.value; else S.af[d.af] = t.value; return render(); }
@@ -255,7 +259,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
   if (f.matches('[data-sup-signin]')) { S.sup.step = 'respond'; S.sup.tab = 'overview'; render(); }
   if (f.matches('[data-invite]')) notify(teamPlan() ? 'Prototype: invitation would be sent' : 'Team members need Premium');
-  if (f.matches('[data-filter-logs]')) { S.logQ = f.query.value; render(); }
+  if (f.matches('[data-filter-logs]')) { S.logF.q = f.query.value; S.logPage = 1; render(); }
   if (f.matches('[data-save-settings]')) notify('Settings saved');
   if (f.matches('[data-save-prefs]')) { f.querySelectorAll('[data-pref]').forEach(x => { D.prefs[x.dataset.pref] = x.checked; }); notify('Preferences saved'); }
   if (f.matches('[data-save-sender]')) { D.sponsor = f.org.value.trim(); notify('Sender name saved'); render(); }

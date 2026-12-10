@@ -1257,6 +1257,52 @@ body.rail-hidden #rail{display:none}
 .asm .c-stage .rate-cell{display:flex;align-items:center}
 .asm .c-stage .rate-cell select{flex:1;min-width:0}
 .asm .icon-btn{position:relative;overflow:hidden}
+/* Revision 13: site checklist rows, audit log filters and pages, subscription card. */
+#drawer .check-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#drawer .check-row label{flex:1}
+.check-del{border:0;background:transparent;color:#8a98a6;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:12px}
+.check-del:hover{background:#eef2f6;color:#a33}
+.audit-table td{vertical-align:top}
+.audit-table details.log-detail{border:0;padding:0;margin:0}
+.audit-table details.log-detail summary{margin:0;white-space:normal}
+.audit-table details.log-detail pre{margin:8px 0 0;font-size:12px;background:#f6f8fa;border-radius:8px;padding:10px;white-space:pre-wrap}
+.audit-panel h2 .count{margin-left:6px}
+.log-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #e3e8ee}
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pager button{min-width:36px;height:34px;padding:0 10px;border:1px solid #d4dce4;border-radius:8px;background:#fff;font-size:14px}
+.pager button.on{background:#14644e;border-color:#14644e;color:#fff}
+.pager button:disabled{opacity:.45;cursor:default}
+.pager-gap{color:#8a98a6;padding:0 2px}
+.sub-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin:0 0 22px;padding:28px;border-radius:14px;color:#f2f5f3;background:linear-gradient(135deg,#0f2a20 0%,#14453a 55%,#14644e 100%);box-shadow:0 10px 28px rgb(15 42 32 / .18)}
+.sub-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgb(255 255 255 / .1);color:#bfe8d2;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.sub-eyebrow svg{width:14px;height:14px;color:#03b585}
+.sub-card h2{margin:14px 0 6px;font-size:24px;color:#fff}
+.sub-price{margin:0 0 20px;display:flex;align-items:baseline;gap:8px}
+.sub-price strong{font-size:40px;font-weight:650;color:#fff;letter-spacing:-.01em}
+.sub-price span{color:#bcd3c7;font-size:14px}
+.sub-facts{display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:10px 28px;margin:0;justify-content:start}
+.sub-facts dt{font-size:12px;color:#9fbcae;text-transform:uppercase;letter-spacing:.05em}
+.sub-facts dd{margin:4px 0 0;font-size:14px;color:#f2f5f3}
+.sub-side{display:flex;flex-direction:column;gap:16px;padding:20px 22px;border-radius:12px;background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .1)}
+.sub-incl{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:14px;color:#e6efe9}
+.sub-incl li{display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.sub-incl svg{flex:none;width:16px;height:16px;margin-top:2px;color:#03b585;stroke-width:2.4}
+.sub-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sub-actions .primary{background:#fff!important;color:#0f2a20;border-color:#fff}
+.sub-actions .link{color:#d6ecdf!important;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+.sub-side small.muted{color:#9fbcae}
+.plan-card{padding:22px;gap:10px;border-radius:14px}
+.plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plan-card.featured{border:1.5px solid #14644e;box-shadow:0 6px 20px rgb(20 100 78 / .10)}
+.plan-card.current{background:#fff}
+.plan-card strong{font-size:30px}
+.plan-card ul{list-style:none;padding:0;display:grid;gap:8px;margin:6px 0 10px}
+.plan-card li{display:flex;gap:8px;align-items:flex-start;margin:0}
+.plan-card li svg{flex:none;width:15px;height:15px;margin-top:3px;color:#14644e;stroke-width:2.4}
+.plan-card button{align-self:stretch;justify-content:center}
+.plan-grid.two{max-width:none}
+@media(max-width:900px){.sub-card{grid-template-columns:1fr;padding:22px}.sub-facts{grid-template-columns:1fr 1fr}}
+.plan-card ul{align-content:start}
 </style><div id="pipeline-header"><template shadowrootmode="open"><style>:host{display:block;line-height:1.6;-webkit-font-smoothing:antialiased}*,*::before,*::after{box-sizing:border-box}:host{
   color-scheme: dark;
 

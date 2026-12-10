@@ -477,7 +477,7 @@ const CDA_CLS = {Sent: '', Downloaded: 'info', Returned: 'warn', Final: 'good'};
 const HOLD_PARTS = [['overview', 'Study overview', 'The scope shown to sites: summary, design, criteria, facilities, variables and milestones'], ['documents', 'Documents', 'The questionnaire’s files. Each file also has its own lock'], ['questions', 'Questions', 'The sections and questions: the site cannot read, answer or submit them']];
 const PRESETS = [['In parallel', {overview: false, documents: false, questions: false}], ['Documents wait', {overview: false, documents: true, questions: false}], ['Questions wait', {overview: false, documents: false, questions: true}], ['Everything waits', {overview: true, documents: true, questions: true}]];
 const S = {
-  surface: 'sponsor', view: 'overview', projectId: 'p1', returnTo: null, logQ: '',
+  surface: 'sponsor', view: 'overview', projectId: 'p1', returnTo: null, logF: {q: '', project: '', member: '', source: '', action: '', from: '', to: ''}, logPage: 1,
   qId: null, qTab: 'overview', building: null, draft: null,
   respId: null, atab: 'Table', atQ: null, atHighlight: null, agroups: {assess: true}, ahide: [], viewId: null,
   sf: {q: '', segment: '', cda: '', fq: '', response: '', assessment: ''}, af: {segment: '', show: '', verdict: ''}, settingsTab: 'Personal',
@@ -810,7 +810,7 @@ function fqCell(p, v) {
   const state = {Closed: ['Closed ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), ''], 'Past deadline': ['Past deadline', 'warn']}[s.label];
   const own = s.rec.deadline && s.rec.deadline > s.fq.deadline;
   return '<span class="cell-line wrap"><span class="item-name">' + E(s.fq.title) + '</span>' + link('View questionnaire', 'data-open-questionnaire="' + s.fq.id + '"') + '</span>' +
-    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (s.label === 'Response received' ? doneTag(v.id) : state ? tag(state[0], state[1]) : '');
+    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (state ? tag(state[0], state[1]) : '');
 }
 function responseCell(p, v) {
   const resp = respOf(p, v.id), s = reqStatus(p, v.id);
@@ -821,12 +821,6 @@ function responseCell(p, v) {
   if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? (s.label === 'Past deadline' ? ' · deadline was ' : ' · due ') + day(expiry(s.fq, s.rec)) : '') + '</small>';
   const of = resp.followups.filter(f => !f.a).length;
   return '<span class="cell-line wrap">' + doneTag(v.id) + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
-}
-function estimateCell(p, v) {
-  const resp = respOf(p, v.id);
-  if (!resp?.submitted) return '<small class="muted">—</small>';
-  const i = indicators(p, resp), parts = [i.enrolment_rate != null ? num(i.enrolment_rate) + ' a month' : '', i.screen_failure != null ? i.screen_failure + '% screen failure' : '', i.startup_weeks != null ? i.startup_weeks + ' weeks to start' : ''].filter(Boolean);
-  return '<span class="estimate"><strong>' + num(i.eligible) + '</strong> eligible ' + periodShort(p.scope) + '</span>' + (parts.length ? '<small class="row-sub">' + parts.join(' · ') + '</small>' : '');
 }
 function assessCell(p, v) {
   const resp = respOf(p, v.id), a = assessSummary(p, resp);
@@ -960,11 +954,11 @@ function renderSites(p) {
     const s = reqStatus(p, v.id), a = assessSummary(p, respOf(p, v.id)), cda = s.fq ? cdaStatus(s.fq, s.rec) || 'No CDA' : '';
     return (!f.q || (v.name + ' ' + v.loc + ' ' + v.pi).toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || stageOf(p, v) === f.segment) && (!f.cda || cda === f.cda) && (!f.fq || s.label === f.fq) && (!f.assessment || a?.state === f.assessment);
   };
-  const cols = 'grid-template-columns: 48px 240px 150px 240px 220px 170px 200px 230px 210px 190px 250px;';
+  const cols = 'grid-template-columns: 48px 240px 150px 240px 220px 170px 200px 230px 210px 250px;';
   const rows = p.sites.filter(match).sort((a, b) => a.rank - b.rank).map(v => row(cols, ['<span class="combined-rank">' + v.rank + '</span>', siteName(p, v.id) + '<small class="row-sub">' + E(v.loc) + ' · ' + E(v.pi) + '</small>' + (v.suggested ? '<small class="row-sub"><span class="tag ai">Suggested by ' + E(v.suggested.by) + '</span></small>' : ''),
-    segSelect(p, v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), estimateCell(p, v), assessCell(p, v)]));
-  return head + filters + list(cols, ['Rank', 'Site', 'Stage', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Estimate', 'Assessment'], rows, 2200, 'site-table') +
-    '<p class="muted small-note">Scroll sideways for CDA, requirements, questionnaire, response, estimate and assessment; rank and site stay in view. Requirements are the scope’s facilities and site qualifications.</p>';
+    segSelect(p, v, 'data-segment'), latestCell(p, v), actionsCell(p, v), cdaCell(p, v), qualCell(p, v), fqCell(p, v), responseCell(p, v), assessCell(p, v)]));
+  return head + filters + list(cols, ['Rank', 'Site', 'Stage', 'Latest update', 'Actions', 'CDA', 'Requirements', 'Questionnaire', 'Response', 'Assessment'], rows, 2010, 'site-table') +
+    '<p class="muted small-note">Scroll sideways for CDA, requirements, questionnaire, response and assessment; rank and site stay in view. Requirements are the scope’s facilities and site qualifications.</p>';
 }
 function cdaSteps(fq, rec) {
   const c = rec.cda || {}, st = cdaStatus(fq, rec), at = CDA_STEPS.indexOf(st);
@@ -986,7 +980,7 @@ function siteDrawer(sid) {
   const p = P(), v = V(p, sid), s = reqStatus(p, sid);
   const fitRows = reqs(p).map(q => { const [val, src] = v.fit?.[q.id] || ['Unknown', '']; return '<div class="assess-row"><span>' + E(q.text) + ' ' + levelTag(q.level) + '<small class="row-sub">' + (src ? E(src) : 'No source yet') + '</small></span><select class="mark mark-' + val.split(' ')[0] + '" data-fit="' + sid + ':' + q.id + '" aria-label="Requirement">' + FIT.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>'; }).join('');
   const progress = '<div class="progress-grid"><span class="label">Latest update</span><span>' + latestCell(p, v) + '</span><span class="label">Actions</span><span>' + actionsCell(p, v) + '</span>' +
-    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Estimate</span><span>' + estimateCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
+    '<span class="label">Questionnaire</span><span>' + fqCell(p, v) + (isOpen(s) ? '<small class="row-sub">' + (nextReminder(p, s.fq, s.rec) ? 'Next automatic reminder ' + day(nextReminder(p, s.fq, s.rec)) + ' · ' : '') + link(s.label === 'Past deadline' ? 'Extend deadline' : 'Change deadline for this site', 'data-extend="' + s.fq.id + '|' + v.id + '"') + '</small>' : '') + '</span><span class="label">Response</span><span>' + responseCell(p, v) + '</span><span class="label">Assessment</span><span>' + assessCell(p, v) + '</span></div>';
   const comments = (v.comments || []).map(c => '<div class="note-entry">' + meta(c.by, c.date) + '<p>' + E(c.text) + '</p></div>').join('') || '<p class="muted" style="font-size:14px">No comments yet.</p>';
   const logKind = k => ({Scheduled: 'meeting', Meeting: 'meeting', Sent: 'questionnaire', Received: 'response'}[k] || (KIND[String(k).toLowerCase()] ? String(k).toLowerCase() : 'note'));
   const log = [...events(p, sid).map(([d, k, t]) => [d, k, t, '']), ...(v.log || []).map(l => [l.date, logKind(l.kind), l.text, l.by])].sort((a, b) => b[0].localeCompare(a[0]));
@@ -995,7 +989,9 @@ function siteDrawer(sid) {
   const material = '<p class="muted" style="font-size:13px;margin:0 0 8px">Kept on the site for anything before or after selection: visit reports, budgets, contract drafts. Never shown to the site.</p>' +
     ((v.files || []).length ? '<div class="site-files">' + v.files.map(f => '<div class="site-file">' + fileChips([f]) + meta(f.by, f.date) + '</div>').join('') + '</div>' : '') +
     '<label class="file-btn">' + i15(I.upload) + ' Add files<input type="file" multiple hidden data-site-file="' + sid + '"></label>' +
-    '<h3 class="sub-h" style="margin-top:14px">Checklist' + ((v.checklist || []).length ? ' · ' + done + ' of ' + v.checklist.length + ' done' : '') + '</h3><div class="checklist">' + (v.checklist || []).map(([t, dn, dt], i) => '<label><input type="checkbox" data-check="' + sid + ':' + i + '"' + (dn ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label>').join('') + '</div><div class="inline-add"><input placeholder="e.g. Site initiation visit" id="new-check"><button type="button" data-check-add="' + sid + '">Add</button></div>';
+    '<h3 class="sub-h" style="margin-top:14px">Checklist' + ((v.checklist || []).length ? ' · ' + done + ' of ' + v.checklist.length + ' done' : '') + '</h3>' +
+    '<p class="muted" style="font-size:13px;margin:0 0 10px">Your own steps for this site, typically after selection (budget, contract, ethics, initiation visit). Add a step below, tick it when done, remove it with ✕. Never shown to the site.</p>' +
+    '<div class="checklist">' + (v.checklist || []).map(([t, dn, dt], i) => '<div class="check-row"><label><input type="checkbox" data-check="' + sid + ':' + i + '"' + (dn ? ' checked' : '') + '>' + E(t) + '<small>' + (dt ? day(dt) : '') + '</small></label><button type="button" class="check-del" data-check-del="' + sid + ':' + i + '" title="Remove this step" aria-label="Remove ' + E(t) + '">✕</button></div>').join('') + '</div><div class="inline-add"><input placeholder="e.g. Site initiation visit" id="new-check"><button type="button" data-check-add="' + sid + '">Add</button></div>';
   drawer(E(v.name), (v.suggested ? '<div class="banner info"><span>' + E(v.suggested.by) + ' suggested this site on ' + day(v.suggested.date) + '. Sources: ' + v.suggested.sources.map(E).join('; ') + '. Check them before you keep it.</span><span class="example-actions"><button type="button" class="primary" data-accept="' + sid + '">Keep</button><button type="button" data-dismiss="' + sid + '">Remove</button></span></div>' : '') +
     '<p class="muted" style="margin:0 0 14px">' + E(v.dept) + ' · ' + E(v.loc) + ' · Investigator ' + E(v.pi) + '</p><div class="risk-summary">' + progress + '</div>' +
     '<label class="field">Stage' + segSelect(p, v, 'data-segment') + '</label>' +
@@ -1399,13 +1395,15 @@ const field = (label, input) => '<label class="field">' + label + input + '</lab
 const opts = (arr, v) => arr.map(([k, l]) => '<option value="' + E(k) + '"' + (k === v ? ' selected' : '') + '>' + E(l) + '</option>').join('');
 function planCard(pl) {
   const cur = pl.name === D.plan, up = pl.name === 'Premium';
-  return '<div class="plan-card' + (cur ? ' current' : '') + '"><span class="combined-premium-eyebrow">' + E(pl.name) + '</span><strong>' + E(pl.price) + ' <small>/ month</small></strong><p>' + E(pl.note) + '</p><ul>' + pl.features.map(x => '<li>' + E(x) + '</li>').join('') + '</ul>' +
-    (cur ? '<span class="tag good">Current plan</span>' : '<button type="button"' + (up ? ' class="primary"' : '') + ' data-plan="' + pl.name + '">' + (up ? 'Upgrade to ' : 'Switch to ') + pl.name + '</button>') + '</div>';
+  return '<div class="plan-card' + (cur ? ' current' : '') + (up ? ' featured' : '') + '"><span class="plan-head"><span class="combined-premium-eyebrow">' + E(pl.name) + '</span>' + (cur ? '<span class="tag good">Current plan</span>' : up ? '<span class="tag info">Needed to send</span>' : '') + '</span><strong>' + E(pl.price) + ' <small>/ month</small></strong><p>' + E(pl.note) + '</p><ul>' + pl.features.map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' +
+    (cur ? '<button type="button" disabled>Your plan</button>' : '<button type="button"' + (up ? ' class="primary"' : '') + ' data-plan="' + pl.name + '">' + (up ? 'Upgrade to ' : 'Switch to ') + pl.name + '</button>') + '</div>';
 }
 // Audit history, built from the records: who did what, from the app or through an assistant.
+const LOG_PAGE = 10;
 function auditLog() {
   const out = [], add = (d, by, action, target, details) => d && out.push({d, member: A[by] ? D.user.name : by, source: A[by] ? by : 'App', action, target, details});
   for (const p of D.projects) {
+    const from = out.length;
     const vn = id => V(p, id)?.name || id;
     for (const fq of p.questionnaires) for (const rec of fq.recipients) {
       add(rec.sent, D.user.name, rec.resent ? 'Resent questionnaire' : 'Sent questionnaire', fq.title + ' · ' + vn(rec.siteId), {project: p.name, questionnaire: fq.title, site: vn(rec.siteId), deadline: expiry(fq, rec), cda: holdText(fq)});
@@ -1428,6 +1426,7 @@ function auditLog() {
     for (const n of p.scope.notes) add(n.date, n.by, 'Added internal note', p.name, {note: n.text});
     for (const v of p.sites) { if (v.suggested) add(v.suggested.date, v.suggested.by, 'Suggested site', v.name, {sources: v.suggested.sources}); for (const c of v.comments || []) add(c.date, c.by, 'Commented on site', v.name, {comment: c.text}); }
     if (p.selection) add(p.selection.date, p.owner, 'Recorded selection', p.name, {approver: p.selection.approver, rationale: p.selection.rationale});
+    out.slice(from).forEach(e => { e.project = p.name; });
   }
   return out.sort((a, b) => b.d.localeCompare(a.d));
 }
@@ -1447,15 +1446,30 @@ function renderSettings() {
       panel('Invite team members', invite) + panel('Pending invitations', teamPlan() && D.invitations.length ? table(['Recipient', 'Role', ''], D.invitations.map(i => '<tr><td>' + E(i.email) + '<small class="row-sub">Sent ' + day(i.sent) + '</small></td><td>' + E(i.role) + '</td><td><button type="button">Revoke</button></td></tr>')) : '<p class="pad">No pending invitations.</p>');
   }
   if (tab === 'Logs') {
-    const q = S.logQ.toLowerCase(), rows = auditLog().filter(e => !q || [e.member, e.source, e.action, e.target].join(' ').toLowerCase().includes(q));
-    body = '<form class="filters" data-filter-logs><label>Search activity<input name="query" value="' + E(S.logQ) + '" placeholder="Member, action or record"></label><button>Search</button></form>' +
-      panel('Audit history', rows.length ? table(['Time', 'Member', 'Source', 'Action', 'Details'], rows.map(e => '<tr><td>' + dayY(e.d) + '</td><td>' + E(e.member) + '</td><td>' + E(e.source) + '</td><td>' + E(e.action) + '</td><td><details><summary>' + E(e.target) + '</summary><pre>' + E(JSON.stringify(e.details, null, 2)) + '</pre></details></td></tr>')) : '<p class="pad">No activity matches.</p>');
+    const all = auditLog(), f = S.logF, q = f.q.toLowerCase(), uniq = k => [...new Set(all.map(e => e[k]))].sort();
+    const rows = all.filter(e => (!q || [e.member, e.source, e.action, e.target, e.project].join(' ').toLowerCase().includes(q)) && (!f.member || e.member === f.member) && (!f.source || e.source === f.source) && (!f.action || e.action === f.action) && (!f.project || e.project === f.project) && (!f.from || e.d >= f.from) && (!f.to || e.d <= f.to));
+    const pages = Math.max(1, Math.ceil(rows.length / LOG_PAGE)), pg = Math.min(S.logPage, pages), shown = rows.slice((pg - 1) * LOG_PAGE, pg * LOG_PAGE);
+    const pick = (k, label, all_) => '<label>' + label + '<select data-logf="' + k + '"><option value="">' + all_ + '</option>' + uniq(k).map(x => '<option' + (x === f[k] ? ' selected' : '') + '>' + E(x) + '</option>').join('') + '</select></label>';
+    const nums = [...Array(pages)].map((_, i) => i + 1).filter(n => pages <= 7 || n === 1 || n === pages || Math.abs(n - pg) <= 1);
+    const pager = pages > 1 ? '<nav class="pager" aria-label="Log pages"><button type="button" data-log-page="' + (pg - 1) + '"' + (pg === 1 ? ' disabled' : '') + '>‹ Previous</button>' +
+      nums.map((n, i) => (i && n - nums[i - 1] > 1 ? '<span class="pager-gap">…</span>' : '') + '<button type="button" data-log-page="' + n + '"' + (n === pg ? ' class="on" aria-current="page"' : '') + '>' + n + '</button>').join('') +
+      '<button type="button" data-log-page="' + (pg + 1) + '"' + (pg === pages ? ' disabled' : '') + '>Next ›</button></nav>' : '';
+    const active = Object.values(f).some(Boolean);
+    body = '<form class="filters" data-filter-logs><label>Search<input name="query" value="' + E(f.q) + '" placeholder="Member, action or record"></label>' + pick('project', 'Project', 'All projects') + pick('member', 'Member', 'Everyone') + pick('source', 'Source', 'App and assistants') + pick('action', 'Action', 'All actions') +
+      '<label>From<input type="date" data-logf="from" value="' + E(f.from) + '"></label><label>To<input type="date" data-logf="to" value="' + E(f.to) + '"></label><button type="button" data-log-reset' + (active ? '' : ' disabled') + '>Reset</button></form>' +
+      panel('Audit history <span class="count">' + rows.length + '</span>', rows.length ? table(['Time', 'Member', 'Source', 'Action', 'Project', 'Details'], shown.map(e => '<tr><td>' + dayY(e.d) + '</td><td>' + E(e.member) + '</td><td>' + (e.source === 'App' ? 'App' : tag(e.source, 'ai')) + '</td><td>' + E(e.action) + '</td><td>' + E(e.project || '') + '</td><td><details class="log-detail"><summary>' + E(e.target) + '</summary><pre>' + E(JSON.stringify(e.details, null, 2)) + '</pre></details></td></tr>'), 'audit-table') +
+        '<div class="log-foot"><small class="muted">Showing ' + ((pg - 1) * LOG_PAGE + 1) + '–' + ((pg - 1) * LOG_PAGE + shown.length) + ' of ' + rows.length + '</small>' + pager + '</div>' : '<p class="pad">No activity matches.' + (active ? ' ' + link('Reset filters', 'data-log-reset') : '') + '</p>', 'audit-panel');
   }
   if (tab === 'Billing') {
     body = (D.plan === 'Free'
       ? '<section class="combined-premium-banner pipeline-team-offer" aria-label="Feasibility plans"><div class="combined-premium-pitch"><span class="combined-premium-eyebrow">Feasibility Premium</span><h2>Send questionnaires to sites.</h2><p>Planning is free. Sending needs Premium.</p><ul><li>Send questionnaires, CDAs, reminders and follow-ups</li><li>Collect responses, site questions and files</li><li>Unlimited team members</li></ul></div><div class="combined-premium-offers"><p class="combined-offers-heading">Monthly subscription</p>' +
         '<button type="button" data-plan="Premium"><span>Premium</span><strong>' + D.plans[1].price + ' <small>/ month</small></strong><span class="combined-offer-action">Upgrade to Premium</span></button><p>Projects, scope and draft questionnaires stay free. Premium renews monthly and can be canceled in Billing.</p></div></section>'
-      : '<section class="combined-billing-card"><div><strong>Feasibility Premium · Monthly subscription</strong><p>' + D.plans[1].price + ' per month · unlimited team members</p><p>Renews ' + dayY(D.renews) + '</p></div><button type="button" data-done="Prototype: the billing portal would open">Manage billing</button></section>') +
+      : '<section class="sub-card" aria-label="Your subscription"><div class="sub-main"><span class="sub-eyebrow">' + icon(I.check) + ' Current plan</span><h2>Feasibility Premium</h2>' +
+        '<p class="sub-price"><strong>' + D.plans[1].price + '</strong><span>/ month · billed monthly</span></p>' +
+        '<dl class="sub-facts"><div><dt>Renews</dt><dd>' + dayY(D.renews) + '</dd></div><div><dt>Team</dt><dd>' + plural(D.team.length, 'member') + ' · unlimited</dd></div><div><dt>Payment</dt><dd>Card ending 4242</dd></div></dl></div>' +
+        '<div class="sub-side"><ul class="sub-incl">' + D.plans[1].features.filter(x => x !== 'Everything in Free').map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' +
+        '<div class="sub-actions"><button type="button" class="primary" data-done="Prototype: the billing portal would open">Manage billing</button><button type="button" class="link" data-done="Prototype: invoices would open in the billing portal">Invoices</button></div>' +
+        '<small class="muted">Cancel any time in Manage billing; Premium stays on until ' + dayY(D.renews) + '.</small></div></section>') +
       panel('Plans', '<p class="pad muted panel-lead">Sending anything to sites needs Premium. In this prototype, choosing a plan switches to it at once so you can see both versions.</p><div class="plan-grid two">' + D.plans.map(planCard).join('') + '</div>');
   }
   if (tab === 'Notifications') {
@@ -1873,6 +1887,9 @@ document.addEventListener('click', e => {
   if (d.addContact) return drawer('Add contact', '<div class="grid"><label class="field">Name<input></label><label class="field">Title<input></label></div><label class="field">Email<input type="email"></label>', '<button type="button" class="primary" data-done="Prototype: contact would be added">Save</button>');
   if (d.comment) { const v = $('#new-comment').value.trim(); if (!v) return; V(p, d.comment).comments.push({date: D.today, by: D.user.name, text: v}); return siteDrawer(d.comment); }
   if (d.log) { const text = $('#log-text').value.trim(); if (!text) return notify('Describe the entry first'); const v = V(p, d.log); (v.log = v.log || []).push({date: $('#log-date').value || D.today, kind: $('#log-kind').value, text, by: D.user.name}); return siteDrawer(d.log); }
+  if (d.logPage) { S.logPage = +d.logPage; render(); return $('.audit-panel')?.scrollIntoView({block: 'start'}); }
+  if (d.logReset != null) { S.logF = {q: '', project: '', member: '', source: '', action: '', from: '', to: ''}; S.logPage = 1; return render(); }
+  if (d.checkDel) { const [sid, i] = d.checkDel.split(':'); V(p, sid).checklist.splice(+i, 1); render(); return siteDrawer(sid); }
   if (d.checkAdd) { const text = $('#new-check').value.trim(); if (!text) return notify('Name the step first'); (V(p, d.checkAdd).checklist = V(p, d.checkAdd).checklist || []).push([text, false, '']); return siteDrawer(d.checkAdd); }
   if (d.accept) { delete V(p, d.accept).suggested; notify('Kept on the longlist'); render(); return siteDrawer(d.accept); }
   if (d.dismiss) { p.sites = p.sites.filter(v => v.id !== d.dismiss); closeDrawer(); notify('Removed'); return render(); }
@@ -1902,6 +1919,7 @@ document.addEventListener('change', e => {
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
   if (d.cdaUpload) { const v = V(p, d.cdaUpload), {rec} = recipientOf(p, d.cdaUpload), f = t.files[0]; if (!f) return; rec.cda = rec.cda || {}; rec.cda.returned = {date: D.today, by: D.user.name, side: 'sponsor', file: fileOf(f)}; notify('Signed copy saved. The CDA shows Returned until you mark it final.'); render(); return siteDrawer(d.cdaUpload); }
   if (d.supCdaUpload != null) { const {rec} = recipientOf(SUP, SUP_SITE), f = t.files[0], who = contact(SUP, V(SUP, SUP_SITE).contacts[0].id); if (!f) return; rec.cda = rec.cda || {}; rec.cda.downloaded = rec.cda.downloaded || D.today; rec.cda.returned = {date: D.today, by: who.name, side: 'site', file: fileOf(f)}; notify('Prototype: signed CDA uploaded. ' + org() + ' sees Returned' + (D.prefs.cda ? ' and ' + D.user.name + ' is emailed' : '') + '.'); return render(); }
+  if (d.logf) { S.logF[d.logf] = t.value; S.logPage = 1; return render(); }
   if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; render(); return columnsDrawer(); }
   if (d.acolgroup) { const g = assessGroups(p, Q(p, S.atQ), submitted(p, S.atQ)).find(x => x.id === d.acolgroup), ids = g.cols.map(c => c.id); S.ahide = t.checked ? S.ahide.filter(x => !ids.includes(x)) : [...new Set([...S.ahide, ...ids])]; if (t.checked) S.agroups[g.id] = true; render(); return columnsDrawer(); }
   if (d.af) { if (d.af === 'questionnaire') S.atQ = t.value; else S.af[d.af] = t.value; return render(); }
@@ -1939,7 +1957,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
   if (f.matches('[data-sup-signin]')) { S.sup.step = 'respond'; S.sup.tab = 'overview'; render(); }
   if (f.matches('[data-invite]')) notify(teamPlan() ? 'Prototype: invitation would be sent' : 'Team members need Premium');
-  if (f.matches('[data-filter-logs]')) { S.logQ = f.query.value; render(); }
+  if (f.matches('[data-filter-logs]')) { S.logF.q = f.query.value; S.logPage = 1; render(); }
   if (f.matches('[data-save-settings]')) notify('Settings saved');
   if (f.matches('[data-save-prefs]')) { f.querySelectorAll('[data-pref]').forEach(x => { D.prefs[x.dataset.pref] = x.checked; }); notify('Preferences saved'); }
   if (f.matches('[data-save-sender]')) { D.sponsor = f.org.value.trim(); notify('Sender name saved'); render(); }
