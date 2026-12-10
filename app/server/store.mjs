@@ -500,7 +500,7 @@ export function feasibility(db, {origin = 'https://feasibility.trialagents.com',
           const stage = input.stage ?? null
           check(stage === null || ST.STORED.includes(stage), 'Choose ' + ST.STORED.join(', ') + ', or the automatic stage')
           const sent = Boolean(await one(q, 'SELECT 1 FROM feasibility.recipient WHERE workspace_id=$1 AND project_id=$2 AND site_id=$3', [w, p.id, s.id]))
-          check(!sent || !ST.STAGE_BEFORE.includes(stage), 'Once a questionnaire is sent, the stage follows it. Choose a decision, or the automatic stage.', 409)
+          check(!sent || !ST.STAGE_BEFORE.includes(stage) || stage === s.stage, 'Once a questionnaire is sent, the stage follows it. Choose a decision, or the automatic stage.', 409)
           check(text(input.note, 2000), 'The comment is too long')
           const before = ST.ofSnapshot(await readProject(q, w, p.id), {id: s.id, stage: s.stage})
           const note = input.note?.trim() ? {text: input.note.trim(), by: person(user), byId: user.id, at: now.toISOString(), stage: stage ?? 'automatic'} : input.note === '' ? null : s.stage_note
@@ -574,8 +574,11 @@ export function feasibility(db, {origin = 'https://feasibility.trialagents.com',
           check(!was?.sent_at, 'A sent questionnaire is not edited. Send a follow-up instead.', 409)
           if (was) check(request.revision === was.revision, 'This questionnaire changed. Reload before saving.', 409)
           const body = R.questionnaire({...raw, attachments: (raw.attachments ?? []).map(a => ({cda: a.cda})), cda: raw.cda ? {...raw.cda, files: []} : raw.cda}, p.body.scope)
-          const attachments = await storeFiles(q, w, p.id, null, 'sponsor', user, raw.attachments, was?.body.attachments ?? [])
-          const cda = body.cda && {...body.cda, files: await storeFiles(q, w, p.id, null, 'sponsor', user, raw.cda.files, was?.cda?.files ?? [], 5)}
+          // A duplicate keeps the documents and CDA of the questionnaire it copies: any file already on this project's
+          // questionnaires may be referenced by its id.
+          const known = was ? [...was.body.attachments, ...(was.cda?.files ?? [])] : (await q('SELECT body,cda FROM feasibility.questionnaire WHERE workspace_id=$1 AND project_id=$2', [w, p.id])).flatMap(x => [...(x.body.attachments || []), ...(x.cda?.files || [])])
+          const attachments = await storeFiles(q, w, p.id, null, 'sponsor', user, raw.attachments, known)
+          const cda = body.cda && {...body.cda, files: await storeFiles(q, w, p.id, null, 'sponsor', user, raw.cda.files, known, 5)}
           const deadline = body.deadline ?? (was ? R.dayOf(was.deadline) : R.addDays(today, settings.weeks * 7))
           const stored = {title: body.title, instructions: body.instructions, sections: body.sections, attachments}
           if (was) await q('UPDATE feasibility.questionnaire SET body=$4,cda=$5,deadline=$6,revision=revision+1 WHERE workspace_id=$1 AND project_id=$2 AND id=$3', [w, p.id, id, json(stored), cda && json(cda), deadline])

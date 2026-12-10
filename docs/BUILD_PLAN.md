@@ -513,3 +513,17 @@ The session appends one entry per step: date, step, commits (this repository, In
 - Check: `tests/respond.test.mjs`, 4 tests pass: stranger 403, wrong link 404, digests only; nothing held in the `open` JSON (overview, held document, sections, internal scope) until Final, and the held document cannot be downloaded; save and submit refused while the questions wait, a question allowed; download and upload set the statuses and notify; row comments, added lines, a colleague who then opens it; a late submit; a closed questionnaire gives 410 to a site without an answer while the submitted site still reads its answers; a resend invalidates the old link; deactivated and archived give 410.
 - Choice: a site that submitted can still open its answers (and reply to follow-ups) after the questionnaire is closed; only sites without an answer get 410.
 
+
+### Step 4 · 10 Dec 2026 · done
+
+- `app/web/client.js` (new, after Outsource's): the transport, sign-in, `toProject()` (server snapshot → the prototype's model shape), loads, reads, writes with request IDs, the site page calls, files and downloads, the plans.
+- `app/web/app.js`: the prototype's files joined once, then edited in place: every stub is `act()` + op + reread; `askFirst`, the owner picker, the account pages in an iframe on the website and as forms in the panels, `assistants()`, `assistantButton()`, `handoff()`, Server-Sent Events, the site page from `open`, "Preview as site", the archive dialog, the example label, the plan gate, the reminder disclosure in the send drawer.
+- `app/web/panel-host.js`, `claude.js`, `chatgpt.js`, `app.css`, `listings.json`; `scripts/build.mjs` (dist/feasibility.html, feasibility.js, the two panel pages, 24 emails; throws on an inline script) and `scripts/dev-server.mjs` (PGlite behind the host-db stand-in, the directory stub, `/dev/plan`, `/dev/mail`).
+- Server changes found by the browser test: a sent site keeps a decided stage only (no going back to Longlist or Shortlist); a questionnaire may reuse a file already attached to another of the project's questionnaires (duplicate); `open` also returns the eligibility, facility, variable and period rows the questions need; the collection "Prospective and retrospective".
+- Check: `tests/web.test.mjs`, 6 tests pass (the whole flow; a change through the API in an open tab within 4 s; archive, read-only, restore; extend, close, reopen; logs filters and pages; at 1440, 1100 and 390 px no console errors, no page overflow, no native dialogs). The whole flow passed 6 times in a row after the fixes below. Earlier suites: 27 pass.
+- Fixes for two races the test found: overlapping loads (a live update during a refresh) keep the newest answer only; a file picked while another action runs (a CDA download) waits its turn instead of being dropped.
+- Choices:
+  - "Preview as site" shows the content as the site sees it after the CDA is final, with a note on what waits.
+  - Recording the selection is a drawer with optional notices (Backup, Not selected), each shown before it is sent.
+  - The prototype's Keep/Remove banner for copied sites is not kept: copying sites asks once, in the drawer.
+  - Site contacts have first and last names (as `colleague.add`).

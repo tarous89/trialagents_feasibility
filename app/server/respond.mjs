@@ -78,7 +78,9 @@ export function respond(db, {origin = 'https://feasibility.trialagents.com'} = {
                 returned: r.cda.returned ? {at: r.cda.returned.at, by: r.cda.returned.by, side: r.cda.returned.side, file: r.cda.returned.side === 'site' ? r.cda.returned.file : null} : null,
                 final: final ? {at: r.cda.final.at} : null} : null,
               questionnaire: {title: fq.title, instructions: fq.instructions, documents: docs, heldDocuments: held,
-                sections: waits('questions') ? null : fq.sections, sectionCount: fq.sections.length, questionCount: questions.length},
+                sections: waits('questions') ? null : fq.sections, sectionCount: fq.sections.length, questionCount: questions.length,
+                // The rows the eligibility and grid questions show, which the questions need even when the overview waits.
+                rows: waits('questions') ? null : {eligibility: scope.eligibility, facilities: scope.facilities, variables: scope.variables, period: scope.period}},
               // Only the scope shown to sites: never assumptions, assessment criteria or internal notes.
               overview: waits('overview') ? null : {project: r.project_name, description: r.project_body.description, summary: scope.summary, design: scope.design, period: scope.period,
                 milestones: scope.milestones, eligibility: scope.eligibility, facilities: scope.facilities, qualifications: scope.qualifications, variables: scope.variables, contact: contactPerson},

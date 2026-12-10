@@ -67,7 +67,7 @@ export function scope(input) {
   const d = s.design ?? {}
   check(plain(d) && only(d, ['type', 'collection', 'phase', 'indication', 'population', 'target', 'sites', 'countries']), 'Unknown design field')
   check(!d.type || ['Interventional', 'Non-interventional'].includes(d.type), 'The design type is Interventional or Non-interventional')
-  check(!d.collection || ['Prospective', 'Retrospective', 'Both'].includes(d.collection), 'Data collection is Prospective, Retrospective or Both')
+  check(!d.collection || ['Prospective', 'Retrospective', 'Prospective and retrospective', 'Both'].includes(d.collection), 'Data collection is Prospective, Retrospective, or Prospective and retrospective')
   check(text(d.phase, 60) && text(d.indication, 500) && text(d.population, 1000) && text(d.countries, 500), 'Design text is too long')
   for (const k of ['target', 'sites']) check(d[k] === undefined || d[k] === null || (Number.isInteger(d[k]) && d[k] >= 0 && d[k] <= 1000000), 'Target patients and sites are whole numbers')
   s.design = d
