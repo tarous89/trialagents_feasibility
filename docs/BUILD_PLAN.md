@@ -507,3 +507,9 @@ The session appends one entry per step: date, step, commits (this repository, In
   - `cda.final` with `email` is refused when nothing waited for the CDA (no email to send).
   - A site's own deadline is kept when everyone is extended to an earlier date, and also on reopen.
 
+### Step 3 · 10 Dec 2026 · done
+
+- `app/server/respond.mjs`, copied from Outsource's vendor side and changed: `open` removes the held overview, documents and sections on the server; `cda.download` (Downloaded the first time) and `cda.upload` (Returned, `teamCdaReturned`, CDA reminders dropped); `colleague.add` (first and last name, email, title; a site contact and a recipient contact; `siteColleague`; the site log); `save` with row comments and added budget lines validated by the shared module; `submit` records `late`; 410 for deactivated, closed (without an answer) and archived; tokens looked up by digest. The file was committed with step 2, which uses it.
+- Check: `tests/respond.test.mjs`, 4 tests pass: stranger 403, wrong link 404, digests only; nothing held in the `open` JSON (overview, held document, sections, internal scope) until Final, and the held document cannot be downloaded; save and submit refused while the questions wait, a question allowed; download and upload set the statuses and notify; row comments, added lines, a colleague who then opens it; a late submit; a closed questionnaire gives 410 to a site without an answer while the submitted site still reads its answers; a resend invalidates the old link; deactivated and archived give 410.
+- Choice: a site that submitted can still open its answers (and reply to follow-ups) after the questionnaire is closed; only sites without an answer get 410.
+
