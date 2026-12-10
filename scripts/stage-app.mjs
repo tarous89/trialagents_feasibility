@@ -52,6 +52,7 @@ await writeFile(lib + '/SOURCE.md', 'Vendored from https://github.com/tarous89/t
 
 // 3. Routes, the worker and the built pages. The prototype's old assets are replaced, not merged.
 await cp(src + '/app', host + '/app', {recursive: true})
+await cp(src + '/tests', host + '/tests', {recursive: true})
 await cp(src + '/worker.mjs', host + '/scripts/feasibility-worker.mjs')
 await rm(host + '/public/feasibility-assets', {recursive: true, force: true})
 await mkdir(host + '/public/feasibility-assets', {recursive: true})

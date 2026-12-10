@@ -230,7 +230,7 @@ ChatGPT's text adds the "changes do not show the workspace again" and file parag
 | Registration | automatic (DCR) | `mcp.json` declares `authorizationUrl` `https://intel.trialagents.com/oauth/feasibility/authorize`, `tokenUrl` `…/oauth/feasibility/token` (both fill a missing `resource`), `registrationUrl` `…/oauth/register`, `client.mode: dcr`, `baseScopes: ['mcp:tools']` |
 
 **Consent page wording.** It is swapped in after the shared template is filled, never on lines Pipeline's deploy-time patch edits:
-- "Run site feasibility for clinical and non-interventional studies in your TrialAgents Feasibility projects within your role: find sites, prepare feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team. Emails drafted for sites are sent only when you approve them; deadline and CDA reminders follow your workspace settings."
+- "Run site feasibility for clinical and non-interventional studies in your TrialAgents Feasibility projects within your role: find sites, prepare feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team. Emails drafted for sites are sent only when you approve them. Feasibility also sends deadline and CDA reminders to sites and notifications to your team on its own, without showing them to you first; they follow your workspace settings."
 - "read and update your TrialAgents Feasibility projects within your role"
 
 **Connections.** Settings › App on the website shows Connected and Disconnect for each assistant, through `/api/account/{claude,chatgpt}?product=feasibility`.
