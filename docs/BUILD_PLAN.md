@@ -538,3 +538,10 @@ The session appends one entry per step: date, step, commits (this repository, In
 - Choices:
   - `FEASIBILITY_CONTEXT_KEY` when set; otherwise HMAC-SHA256 with the label `trialagents-feasibility-context` over the first of `MCP_INTERNAL_SERVICE_TOKEN` and `DATABASE_URL` that is set (both are server secrets the service already has). The site-link secret is derived the same way with its own label, `trialagents-feasibility-links`. With neither set, Feasibility answers 503 rather than using a constant.
   - The store and the MCP handlers are created on first use, so a build without the variables does not fail.
+
+### Step 10 · 10 Dec 2026 · done (ahead of steps 6–9, which were in progress in parallel)
+
+- `integration/shared-mcp/feasibility_ingress.py` and `test_feasibility_ingress.py`: Outsource's ingress and test, renamed. Same header allow-lists, no cookies on the shared client, 32 MB cap, 120 s timeout, 502 when the web service is unreachable.
+- intel_mcp: branch `claude/feasibility-production-1796915554`, commit fc4200e; `bootstrap.py` wraps `CtisIngress(OutsourceIngress(FeasibilityIngress(app)))`. PR: https://github.com/tarous89/intel_mcp/pull/170 (deploy after the Intel PR; not merged).
+- Check: the three ingress tests, 15 pass; intel_mcp's full suite, 583 pass, 6 skipped.
+- Choice: Feasibility is the innermost wrapper, so Outsource's existing test (`bootstrap.app.app` is `OutsourceIngress`) stays as it is.
