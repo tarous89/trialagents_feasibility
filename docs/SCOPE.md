@@ -31,7 +31,7 @@ A sponsor (or anyone running feasibility for a study) drafts a **feasibility que
 
 ## Structure
 
-**Sidebar:** Projects · Overview · Scope · Sites · Questionnaires · Assessment · Settings. As in Outsource, responses have no page of their own: they are managed from Sites.
+**Sidebar:** Projects · Overview · Scope · Sites · Questionnaires · Assessment · Settings. The icon left of *TrialAgents · Feasibility* in the header hides and shows it; the choice is remembered in the browser. As in Outsource, responses have no page of their own: they are managed from Sites.
 
 | Object | Rules |
 | --- | --- |
@@ -124,7 +124,7 @@ The Assessment table (Table / Custom views toggle, filters, *Columns*) keeps Out
 
 **Projection** is a built-in custom view, not part of the table: eligible patients and enrolment a month summed from the answers of Selected and Pre-selected sites, then with Backup sites, then all responding sites, against the target, with the months to the target when every site gave a rate. It is calculated, never written by an assistant; anything that needs an assumption, such as consent or screen failure, is in the *Enrolment scenarios* view. There is no weighting.
 
-On the Sites list and the questionnaire page, a site that has submitted shows **Completed**, underlined: it opens the response.
+On the Sites list and the questionnaire page, a site that has submitted shows **Response received**, underlined: it opens the response.
 
 ## Finding sites
 

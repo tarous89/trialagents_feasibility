@@ -129,7 +129,7 @@ function reqStatus(p, sid) {
   const x = recipientOf(p, sid);
   if (!x) return {label: 'No questionnaire', cls: 'warn'};
   const {fq, rec} = x, resp = respOf(p, sid);
-  if (resp?.submitted) return {label: 'Completed', cls: 'good', date: resp.submitted, fq, rec};
+  if (resp?.submitted) return {label: 'Response received', cls: 'good', date: resp.submitted, fq, rec};
   if (rec.declined) return {label: 'Site declined', cls: 'risk', date: rec.declined[0], note: rec.declined[1], fq, rec};
   if (rec.deactivated) return {label: 'Deactivated', cls: '', date: rec.deactivated[0], fq, rec};
   if (fq.closed) return {label: 'Closed', cls: '', date: fq.closed.date, fq, rec};
@@ -144,7 +144,7 @@ function stageOf(p, v) {
   if (STAGE_DECISION.includes(v.segment)) return v.segment;
   const x = recipientOf(p, v.id); if (!x) return v.segment;
   const s = reqStatus(p, v.id);
-  if (s.label === 'Completed') return 'FQ received';
+  if (s.label === 'Response received') return 'FQ received';
   if (s.label === 'Site declined') return 'Declined';
   if (s.label === 'Closed' || s.label === 'Deactivated') return 'No response';
   return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';

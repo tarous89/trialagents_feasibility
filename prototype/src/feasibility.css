@@ -839,3 +839,6 @@ button.chip-stat.chip-link{border:0;font-size:inherit}
 #drawer .files+small{display:block;margin:8px 0 18px}
 #drawer .send-contact+.field{margin-top:18px}
 #drawer .outcome-opt+div>p.muted,#drawer div+p.muted{margin-top:14px}
+/* Revision 11: sidebar hidden from the header toggle. */
+body.rail-hidden .layout{grid-template-columns:minmax(0,1fr)!important}
+body.rail-hidden #rail{display:none}
