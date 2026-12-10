@@ -586,3 +586,8 @@ The session appends one entry per step: date, step, commits (this repository, In
 3. Run the curl checks and the browser checks in RELEASE.md on the real hosts.
 4. Run the Claude and ChatGPT private tests with two own accounts; in the ChatGPT submission dashboard rescan the tools after every deploy and compare with the annotation table.
 5. Submit: `python3 scripts/package-plugins.py --output plugin-zips`, then the Claude directory form (docs/CLAUDE-SUBMISSION.md) and the ChatGPT submission (plugin.json), with the reviewer account.
+
+### After step 14 · 10 Dec 2026 · Intel CI
+
+- Intel PR #410, check `presentation` (Workspace redesign gates) failed: `scripts/workspace-runtime-memory.mjs` measured the service start at 518 MiB (with its 48 MiB margin) against 512 MiB, because the Feasibility thread started beside the CTIS catalog load (the process's start peak). The thread itself costs about 9 MiB, as Outsource's does. Other recent Intel PRs fail an earlier step of that job; this one passed it.
+- Fix: `service-workers.mjs` starts the Feasibility thread once the CTIS thread logs `ctis_catalog_release` (at once when CTIS is off; after 2 minutes at most). Checked with stand-in workers for CTIS on, CTIS off and Feasibility off. Restaged onto the PR branch.

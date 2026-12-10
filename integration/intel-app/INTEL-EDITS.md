@@ -9,7 +9,7 @@ Every edit mirrors how TrialAgents Outsource is wired into Intel, renamed. `FEAS
 | File | What | Why |
 | --- | --- | --- |
 | `proxy.ts` | On `feasibility.trialagents.com`, `/` and `/r/<token>` rewrite to `/feasibility-app`; `/about`, `/connectors`, `/support`, `/privacy` and `/terms` rewrite to `/feasibility-info/<section>`. Replaces the prototype's `/`-only rewrite | The sponsor app, a site's questionnaire and the public pages. Every other path falls through to the shared site, which is how `/auth` works on this host |
-| `scripts/service-workers.mjs` | `feasibility-worker.mjs` thread when `FEASIBILITY_ENABLED !== 'false'`; header comment | The schema and email loop runs as a thread of the shared process, with no new process |
+| `scripts/service-workers.mjs` | `feasibility-worker.mjs` thread when `FEASIBILITY_ENABLED !== 'false'`, started once the CTIS thread logs `ctis_catalog_release` (at once when CTIS is off, after 2 minutes at most); header comment | The schema and email loop runs as a thread of the shared process, with no new process; starting it beside the CTIS catalog load put the service start at 518 MiB against its 512 MiB budget (CI `presentation` gate) |
 | `scripts/start-render.mjs` | Starts the service workers when Feasibility is on; comment | Without it, the workers would not start if Feasibility were the only loop turned on |
 | `scripts/workspace-runtime-memory.mjs` | `FEASIBILITY_ENABLED:'true'` in the loops' environment; comments | The 512 MiB memory check measures the loops with the Feasibility thread running, as in production |
 | `.github/workflows/workspace-redesign.yml` | Path trigger `scripts/feasibility-worker.mjs` | A change to the worker runs the memory and service gates, as the Outsource worker does |

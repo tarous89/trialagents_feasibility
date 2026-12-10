@@ -26,12 +26,32 @@ const STEP_6 = [
   }`},
 
   // Worker thread
-  {file: 'scripts/service-workers.mjs', why: 'the Feasibility schema and email loop as one more thread of the shared service process, behind the flag',
-    find: `  process.env.OUTSOURCE_ENABLED!=='false'&&'outsource-worker.mjs',
-`,
-    replace: `  process.env.OUTSOURCE_ENABLED!=='false'&&'outsource-worker.mjs',
-  process.env.FEASIBILITY_ENABLED!=='false'&&'feasibility-worker.mjs',
-`},
+  {file: 'scripts/service-workers.mjs', why: 'the Feasibility schema and email loop as one more thread of the shared service process, behind the flag, started once the CTIS catalog is published so its start does not add to the CTIS catalog peak (scripts/workspace-runtime-memory.mjs measures that peak against 512 MiB)',
+    find: `function start(file){
+  const worker=new Worker(new URL('./'+file,import.meta.url))
+  worker.on('error',e=>console.error('service_worker_failed',file,e?.message))
+  worker.on('exit',()=>setTimeout(()=>start(file),15000).unref?.())
+}
+for(const file of loops)start(file)
+if(loops.length)setInterval(()=>{},1<<30)`,
+    replace: `// Feasibility's loop waits for the CTIS catalog: the catalog load is the start peak of this process (about 140 MiB
+// for a few seconds), and starting one more thread beside it pushed the service past its 512 MiB start budget. It
+// starts when the CTIS thread logs ctis_catalog_release, at once when CTIS is off, and after 2 minutes otherwise.
+const deferred=[process.env.FEASIBILITY_ENABLED!=='false'&&'feasibility-worker.mjs'].filter(Boolean)
+let released=false
+function release(){if(released)return;released=true;for(const file of deferred)start(file)}
+
+function start(file){
+  const watch=file==='ctis-worker.mjs'&&!released
+  const worker=new Worker(new URL('./'+file,import.meta.url),watch?{stdout:true}:undefined)
+  if(watch){let tail='';worker.stdout.on('data',b=>{process.stdout.write(b);tail=(tail+b).slice(-200);if(tail.includes('ctis_catalog_release'))release()})}
+  worker.on('error',e=>console.error('service_worker_failed',file,e?.message))
+  worker.on('exit',()=>setTimeout(()=>start(file),15000).unref?.())
+}
+for(const file of loops)start(file)
+if(!loops.includes('ctis-worker.mjs'))release()
+else setTimeout(release,120000).unref?.()
+if(loops.length||deferred.length)setInterval(()=>{},1<<30)`},
   {file: 'scripts/service-workers.mjs', why: 'names Feasibility among the loops',
     find: '// Background loops of the shared 512 MiB service (Pipeline, Outsource and CTIS schema + email), run as',
     replace: '// Background loops of the shared 512 MiB service (Pipeline, Outsource, CTIS and Feasibility schema + email), run as'},
