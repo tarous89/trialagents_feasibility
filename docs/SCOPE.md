@@ -1,6 +1,6 @@
 # TrialAgents Feasibility — scope and interface decisions
 
-Status: draft for review, revision 2 (9 Dec 2026). Built from TrialAgents Outsource (revision 10) and the decisions taken on 9 Dec 2026, including the answers on stages, copied CDAs, the example project and the institution register. Items marked **Proposed** were not discussed yet; say if any should change.
+Status: built for production on 10 Dec 2026 (see the progress log in BUILD_PLAN.md and docs/RELEASE.md). Revision 2 (9 Dec 2026) was the scope it was built from: TrialAgents Outsource (revision 10) and the decisions taken on 9 Dec 2026, including the answers on stages, copied CDAs, the example project and the institution register.
 
 ## What it is
 

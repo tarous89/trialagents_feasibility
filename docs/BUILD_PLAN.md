@@ -570,3 +570,19 @@ The session appends one entry per step: date, step, commits (this repository, In
 - `npm test`: 50 pass, 0 fail.
 - Choices: the example seed attributes its assistant-made records to the host the workspace is first opened from; the panel tool also refuses `billing.checkout`, `billing.portal` and `team.accept`; `save_questionnaire` keeps the draft's CDA when `cda` is omitted (`null` removes it); `send_questionnaire` defaults to the draft's deadline; `selection_notice` with `stage` sets the stage and sends in one step; the templates read returns all five in full.
 - `docs/RELEASE.md` rewritten (step 14 draft): what is where, staging, merge order, one-time setup, checks after deploy, private tests for both hosts, submission, the ChatGPT annotation table generated from the tool list, the reviewer account, known limits.
+
+### Step 14 · 10 Dec 2026 · done
+
+- Intel PR: https://github.com/tarous89/intel_agent_app/pull/410, branch `claude/feasibility-production-1796915554`, commit b1be4fe, staged from ddd873f (62 edits checked; staging twice gives the same tree). Checks on the staged tree: `tsc` passes; `next build` passes (11 Feasibility routes, no `createRequire().resolve`); `eslint` on the 67 changed and new files has no new error (the 4 errors in `app/auth/page.tsx` are on `main`); `node --test tests/*.test.mjs` gives 370 pass, 25 fail, 6 skipped, and `main` alone gives the same 25 failures (database, built site or network unavailable here), so the branch adds none. Two unused names it found were removed here (ddd873f). `next build` was run in a scratch copy with its own `node_modules` (a symlinked `node_modules` stops Turbopack).
+- intel_mcp PR: https://github.com/tarous89/intel_mcp/pull/170 (step 10). Merge order: Intel, then intel_mcp. Neither PR is merged.
+- Step 9's local check is now a test: both MCP endpoints answer 401 with `resource_metadata` and the metadata names `<issuer>/oauth/intel` (`tests/oauth-endpoints.test.mjs`).
+- `docs/RELEASE.md` (rewritten), `README.md` and the SCOPE status line updated.
+- Final checks: `npm test` 51 pass, 0 fail; `npm run build` (the app, both panels, 24 emails); `npm run prototype` (its output changes only by the `emails.js` fix, committed); `python3 scripts/package-plugins.py` builds both ZIPs; no personal names or emails, no model identifiers.
+- Not run here (listed in RELEASE.md): everything on the real hosts, `scripts/workspace-runtime-memory.mjs` (needs the Render-like Postgres setup; the worker is a thread, not a process).
+
+**What the user does next**
+1. Merge Intel #410, wait for the deploy, then merge intel_mcp #170.
+2. Stripe: create (or let the first checkout create) the €249/month Premium price with lookup key `trialagents_feasibility_premium_eur_249_monthly_v1`; add it to the customer portal. Optionally set `FEASIBILITY_CONTEXT_KEY` before launch.
+3. Run the curl checks and the browser checks in RELEASE.md on the real hosts.
+4. Run the Claude and ChatGPT private tests with two own accounts; in the ChatGPT submission dashboard rescan the tools after every deploy and compare with the annotation table.
+5. Submit: `python3 scripts/package-plugins.py --output plugin-zips`, then the Claude directory form (docs/CLAUDE-SUBMISSION.md) and the ChatGPT submission (plugin.json), with the reviewer account.

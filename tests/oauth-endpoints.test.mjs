@@ -58,3 +58,19 @@ test('Feasibility OAuth endpoints fill in a missing resource only', async t => {
   assert.equal(mcp.extensions['com.openai'].auth.authorizationUrl, 'https://intel.trialagents.com/oauth/feasibility/authorize');
   assert.equal(mcp.extensions['com.openai'].auth.tokenUrl, 'https://intel.trialagents.com/oauth/feasibility/token');
 });
+
+// Step 9: an MCP call without a token is refused with the discovery address, and the discovery names the shared issuer.
+test('both MCP endpoints answer 401 with resource_metadata, and the metadata names <issuer>/oauth/intel', async () => {
+  const {feasibilityHttp, protectedResource, claudeResource, chatgptResource} = await import('../mcp/http.mjs');
+  for (const audience of [claudeResource, chatgptResource]) {
+    const handle = feasibilityHttp({authorize: async () => null, run: async () => ({}), readWidget: async () => '<!doctype html>', audience, contextKey: 'test-key'});
+    const res = await handle(new Request(audience, {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'}));
+    assert.equal(res.status, 401);
+    const path = new URL(audience).pathname;
+    assert.equal(res.headers.get('www-authenticate'), 'Bearer resource_metadata="https://mcp.trialagents.com/.well-known/oauth-protected-resource' + path + '", scope="mcp:tools"');
+    const meta = await protectedResource('https://intel.trialagents.com/oauth/intel', audience).json();
+    assert.equal(meta.resource, audience);
+    assert.deepEqual(meta.authorization_servers, ['https://intel.trialagents.com/oauth/intel']);
+    assert.deepEqual(meta.scopes_supported, ['mcp:tools']);
+  }
+});
