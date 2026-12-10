@@ -851,3 +851,4 @@ body.rail-hidden #rail{display:none}
 .asm .rate-cell .icon-btn.on:hover{background:#eef2f6;color:#33445a}
 .asm .c-stage .rate-cell{display:flex;align-items:center}
 .asm .c-stage .rate-cell select{flex:1;min-width:0}
+.asm .icon-btn{position:relative;overflow:hidden}
