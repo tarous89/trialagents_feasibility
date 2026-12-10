@@ -22,7 +22,7 @@ try { chromium = createRequire(import.meta.url)('playwright').chromium } catch {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const until = async (fn, tries = 40) => { for (let i = 0; i < tries; i++) { const v = await fn(); if (v) return v; await wait(150) } return fn() }
-const EX = 'Full feasibility · EX-310 Phase 2b in IPF'
+const EX = 'PACE Phase 2 trial in IPF'
 
 test('Claude shows the workspace in its own view: Open app, Ask Claude, drafts in the send drawer, the screen, chat changes, dialogs and the CDA Final drawer', {skip: !chromium && 'Playwright is not installed'}, async t => {
   execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build.mjs', import.meta.url))])

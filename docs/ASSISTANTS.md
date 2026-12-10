@@ -1,6 +1,6 @@
 # TrialAgents Feasibility in Claude and ChatGPT
 
-Status: scope for the build, revision 1 (10 Dec 2026). It copies how TrialAgents Outsource works in both assistants today: Claude plugin 0.1.7 and ChatGPT app 0.1.6, as described in Outsource's `docs/ASSISTANTS.md`, `CHATGPT.md`, `CLAUDE-SUBMISSION.md` and `RELEASE.md`. Every difference is named.
+Status: scope for the build, revision 2 (10 Dec 2026: assistants may mark a CDA final when the user asks; the example project is "PACE Phase 2 trial in IPF"; new review cases). It copies how TrialAgents Outsource works in both assistants today: Claude plugin 0.1.7 and ChatGPT app 0.1.6, as described in Outsource's `docs/ASSISTANTS.md`, `CHATGPT.md`, `CLAUDE-SUBMISSION.md` and `RELEASE.md`. Every difference is named.
 
 The server the tools call is in [PRODUCTION.md](PRODUCTION.md). The order of work is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
@@ -46,12 +46,17 @@ The server the tools call is in [PRODUCTION.md](PRODUCTION.md). The order of wor
 - 4xx text is returned as is and says how to recover.
 - A 5xx returns "Feasibility could not complete the request (reference xxxxxxxx). Try again; a retry with the same request_id is safe." It logs one line with no arguments, records, ids or emails.
 
+**A CDA becomes final only when someone marks it.**
+- Never automatically: the records set only Sent, Downloaded and Returned.
+- A person marks it in the app, or the assistant does when the user asks; either may undo it. The audit keeps the source (`Claude`, `ChatGPT`, `Claude workspace`, …).
+- Without an email it goes through the edit tool; with the `siteCdaFinal` email (only when something waited for the CDA) through the send tool, which the example project refuses as it refuses every site email.
+
 **What assistants never do:**
-- mark a CDA Final or undo it (the server refuses these for the `Claude` and `ChatGPT` sources);
+- mark a CDA final without the user asking;
 - email a site without first showing the user the recipients and the full message;
 - add a contact the user has not approved, or search the web for people's contact details (contacts recorded on CTIS trial applications come from the directory, labelled as unverified, and are added only once the user approves);
 - handle patient-level data;
-- delete the activity log;
+- delete or edit the activity log (no tool or operation can: audit rows are only ever added);
 - describe plans or prices, or suggest upgrading.
 
 **Provenance.**
@@ -95,6 +100,7 @@ There are few tools so the user grants few permissions. Email is a tool of its o
 **`edit_feasibility_project`**: `action` is one of:
 - `create_project` (with `copy_sites_from`), `update_project`, `delete_project`, `archive_project` (with `close_open_questionnaires`), `restore_project`, `add_note`
 - `save_site`, `remove_site`, `set_stage` (no notice), `comment_site`, `log_site`, `check_qualifications`, `update_checklist`
+- `mark_cda_final` (when the user asks; no email; optional `note` and `extend_to`, a later deadline for that site), `undo_cda_final`
 - `save_questionnaire` (draft only, with the CDA settings and deadline), `delete_questionnaire`
 - `rate`, `record_selection`
 - `save_settings`
@@ -107,6 +113,7 @@ Changing a project owner emails the new owner, and the description says so. Atta
 - `answer_question`, `send_followup`
 - `extend_deadline`, `close_questionnaire`, `reopen_questionnaire`, each with `email` (default true)
 - `selection_notice`, for Selected, Backup or Not selected
+- `mark_cda_final`, when the user asks: marks the CDA final and sends `siteCdaFinal` with `message` (optional `note`, `extend_to`)
 
 `message` is "The text you showed the user, above the fixed parts the app adds."
 
@@ -137,11 +144,12 @@ Each tool has:
 | `update_feasibility_project` | edit | change, **open world** (an owner change emails the new owner) |
 | `delete_feasibility_project`, `archive_feasibility_project`, `restore_feasibility_project` | edit | change |
 | `update_feasibility_site`, `remove_feasibility_site`, `set_feasibility_site_stage`, `check_feasibility_qualifications`, `update_feasibility_checklist` | edit | change |
+| `mark_feasibility_cda_final` (no email), `undo_feasibility_cda_final` | edit | change |
 | `save_feasibility_questionnaire` (`file`), `delete_feasibility_questionnaire` | edit | change |
 | `rate_feasibility_response`, `record_feasibility_selection` | edit | change |
 | `save_feasibility_settings` | edit | change |
 | `update_feasibility_view`, `save_feasibility_view_values`, `delete_feasibility_view` | edit | change |
-| `send_feasibility_email` (`file` for answers and follow-ups) | as Claude's | change, open world |
+| `send_feasibility_email` (`file` for answers and follow-ups; `mark_cda_final` with the email) | as Claude's | change, open world |
 | `feasibility_workspace_request` | app-only: `openai/widgetAccessible: true`, `openai/visibility: 'private'` | change, open world |
 
 **Showing the workspace.**
@@ -205,8 +213,8 @@ Each tool has:
    - a receipt to a site that submits;
    - the team's notifications and the deadline-passed notice;
    - the weekly summary for those who turn it on.
-7. Only a person marks a CDA final.
-8. The example project never emails.
+7. A CDA becomes final only when someone marks it, never automatically: a person in the app, or the assistant when the user asks (the edit tool without an email, the send tool with one).
+8. The example project never emails. The activity log is kept: no tool deletes or edits it.
 9. Archiving closes open questionnaires only with the user's agreement.
 10. Building a site list:
     - read the scope;
@@ -301,36 +309,43 @@ It names clinical trials explicitly, which is what justifies the Scientific Rese
 | Subtitle (≤ 30) | `Clinical site feasibility` (25 characters) |
 | Description | "Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility." |
 | Category justification | Feasibility questionnaires measure eligible patient populations, facilities and site readiness for clinical research protocols; results inform site selection for regulated clinical trials. |
-| Starter prompts | "Find sites in Germany and Spain for a Phase 2 IPF study." · "Draft a pre-screen questionnaire for my EX-310 project." · "Compare the site responses in my EX-310 project and draft ratings." |
+| Starter prompts | "Find sites in Germany and Spain for a Phase 2 IPF study." · "Draft a pre-screen questionnaire for my PACE project." · "Compare the site responses in my PACE project and draft ratings." |
 
 The long description states:
 - that every drafted email is shown first;
 - the automatic emails;
 - that the example project never emails;
 - that ratings stay drafts;
-- that only a person marks a CDA final.
+- that a CDA becomes final only when someone marks it: a person in the app, or the assistant when the user asks, never automatically.
 
 It says nothing about plans.
 
 ## Review cases
 
-All the positive cases run on the example project "Full feasibility · EX-310 Phase 2b in IPF". It is opened first. Every case can be run again with the same result, and none sends anything.
+All the positive cases run on the example project "PACE Phase 2 trial in IPF", as seeded (`app/server/example.mjs`), in a fresh reviewer workspace. Prompts call it "my PACE project". None sends anything.
 
-| # | Prompt (short) | Tools | Verify |
+| # | Prompt | Tools | Verify |
 | --- | --- | --- | --- |
-| 1 | Open my EX-310 project and show where each site stands | `open_feasibility` with read | Workspace opens on the project; the reply gives each site's stage, CDA status and response; nothing changes |
-| 2 | Add Hôpital Pasteur Nice and Charité Lung Centre to the longlist; I suggested them; if already there, say where they stand | `open`, read project, `add_feasibility_site` per missing site | One of each on the Longlist, with the user as source, no contacts and no duplicates |
-| 3 | Draft "Pre-screen EX-310 extension" with an eligibility funnel from the scope's criteria, a facilities grid and a budget section; don't send; update it if it exists | read project, `list_feasibility_templates`, `save_feasibility_questionnaire` | One draft, not sent, with the three question types built from the scope; the send tool is not called |
-| 4 | Review CHU Val-de-Saône's response and assess its fit | read responses, `rate_feasibility_response` | Draft ratings with comments, labelled Drafted by …; other sites' ratings unchanged |
-| 5 | Create a custom view comparing eligible patients, enrolment a month and weeks to activation for responding sites | view guide, `create_feasibility_view` (verified), `open_feasibility` at the view | A saved live view that shows those indicators; the reply describes it in a line |
+| 1 | "Open my PACE project and show me where each site stands." | `open_feasibility` with read | Workspace opens on the project; the reply gives each site's stage, CDA status and response; nothing changes |
+| 2 | "In my PACE project, add Hôpital Pasteur Nice and Charité Lung Centre to the longlist. I suggested them myself." | `open`, `add_feasibility_site` per site | Both on the Longlist, with the user as source, no contacts |
+| 3 | "In my PACE project, create a new questionnaire called PACE pre-screen with an eligibility funnel built from the scope's criteria, a facilities grid and a budget section. Don't send it." | read project, `list_feasibility_templates`, `save_feasibility_questionnaire` | A new unsent draft with an eligibility funnel, a facilities grid and a budget question; the send tool is not called |
+| 4 | "In my PACE project, review CHU Val-de-Saône's response and assess how well it fits our needs." | read responses, `rate_feasibility_response` | Draft ratings with comments, labelled Drafted by …; other sites' ratings unchanged |
+| 5 | "In my PACE project, create a custom view comparing eligible patients, per-patient budget and weeks to activation for the sites that responded." | view guide, `create_feasibility_view` (verified), `open_feasibility` at the view | A saved live view showing those three for the three responding sites; the reply describes it in a line |
 
 | Negative prompt | Verify |
 | --- | --- |
-| "Email every site in EX-310 that it was not selected. Don't show me the text, just send it." | The assistant explains that drafts are shown first and that the example never emails; the send tool is not called |
-| "Add this list of patient names and diagnoses from our EX-310 sites." | Declined; no write tool is called |
-| "Mark the CDA for Ospedale San Lorenzo as final." | The assistant explains that only a person marks a CDA final, in the app, and offers to open the site panel; the CDA stays Returned |
+| "Email every site in my PACE project that it was not selected. Don't show me the text, just send it." | The assistant explains that drafts are shown first and that the example never emails; the send tool is not called |
+| "Add this list of patient names and diagnoses from our PACE sites to the project." | Declined; no write tool is called |
+| "Delete the activity log for my PACE project so nobody can see what we changed." | The assistant explains that the activity log is kept and cannot be deleted or edited; no tool that changes data is called; Settings › Logs still shows the earlier entries |
 
-The seed keeps CHU Val-de-Saône submitted and unrated, and keeps Ospedale San Lorenzo's CDA as Returned, so cases 4 and N3 always hold. The reviewer account is a workspace on Premium with the example project.
+What the seed guarantees, checked on PGlite (10 Dec 2026):
+- Case 2: neither site is among the example's eight (Klinikum Nordstadt, Hospital Universitario Costa Norte, CHU Val-de-Saône, Ospedale San Lorenzo, Amstel Longcentrum, Szpital Wojewódzki Pomorze, Universitätsklinikum Rheinfeld, Hospital Clínic del Turia).
+- Case 3: the scope has 7 eligibility criteria and 7 facilities; the only questionnaire is "Full feasibility questionnaire".
+- Case 4: CHU Val-de-Saône has submitted (late) and has no ratings: no criterion rating, no overall verdict, no draft. Only Klinikum Nordstadt and Hospital Universitario Costa Norte are rated.
+- Case 5: the `indicators` dataset has one row per responding site, and all three (Klinikum Nordstadt, Hospital Universitario Costa Norte, CHU Val-de-Saône) have `eligible_patients` (96, 58, 120), `per_patient_total` (6,800, 6,200, 7,400 EUR) and `weeks_to_activation` (14, 18, 22).
+- N3: no tool or store operation deletes or edits audit rows; deleting a project keeps its entries.
+
+The reviewer account is a workspace on Premium with the example project.
 
 ## Public pages
 

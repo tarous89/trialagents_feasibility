@@ -15,7 +15,7 @@ TrialAgents Feasibility is for site feasibility and selection in clinical trials
 
 1. Add TrialAgents Feasibility from Plugins in ChatGPT, then start a conversation about site feasibility.
 2. When asked, sign in with your TrialAgents account (or create one) and approve the connection.
-3. Your workspace starts with an example project, *Full feasibility · EX-310 Phase 2b in IPF*, with invented sites and answers. Explore it, then delete or archive it and start your own. The example never emails anyone.
+3. Your workspace starts with an example project, *PACE Phase 2 trial in IPF*, with invented sites and answers. Explore it, then delete or archive it and start your own. The example never emails anyone.
 
 ## Emails to sites
 
@@ -35,7 +35,7 @@ Feasibility checks your workspace role on every request:
 - **Editors** can also change projects, sites, questionnaires, ratings and custom views, and email sites.
 - **Owners** can also change workspace settings and the team.
 
-ChatGPT asks for your approval before any change, and drafted emails to sites are shown to you before they are sent; automatic emails are not (see above). Ratings ChatGPT saves stay marked *Drafted by ChatGPT* until a person changes them. Only a person on your team marks a CDA final, in the app. Every change made through ChatGPT is recorded as ChatGPT in the activity log.
+ChatGPT asks for your approval before any change, and drafted emails to sites are shown to you before they are sent; automatic emails are not (see above). Ratings ChatGPT saves stay marked *Drafted by ChatGPT* until a person changes them. A CDA becomes final only when someone marks it, never automatically: a person in the app, or ChatGPT when you ask (without emailing the site, unless you approve the email). Every change made through ChatGPT is recorded as ChatGPT in the activity log, which is kept and cannot be deleted or edited.
 
 ## People named in results: sources, legal basis and opt-out
 

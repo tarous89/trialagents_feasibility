@@ -24,7 +24,7 @@ try { chromium = createRequire(import.meta.url)('playwright').chromium } catch {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const until = async (fn, tries = 40) => { for (let i = 0; i < tries; i++) { const v = await fn(); if (v) return v; await wait(150) } return fn() }
-const EX = 'Full feasibility · EX-310 Phase 2b in IPF'
+const EX = 'PACE Phase 2 trial in IPF'
 
 // The page's layout rules, checked on what is on screen: no sideways page scroll, body text 15px and controls 14px as
 // on the web app, and no heading touching a field below or beside it.

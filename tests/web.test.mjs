@@ -56,7 +56,7 @@ let sponsor, workspace, pre, full, fq, nordstadt
 test('the whole flow: example first, two projects, a draft with the new types and a CDA, the plan gate, sending, the site and the decision', {skip: !chromium}, async () => {
   sponsor = await as(SPONSOR)
   await sponsor.goto(server.origin + '/')
-  await sponsor.getByRole('heading', {name: /Full feasibility · EX-310 Phase 2b in IPF/}).waitFor()
+  await sponsor.getByRole('heading', {name: /PACE Phase 2 trial in IPF/}).waitFor()
   assert.equal(await sponsor.locator('.example-label').first().textContent(), 'Example data')
   workspace = await sponsor.evaluate(() => window.feasibility.D.workspace)
   await shot(sponsor, 'overview-example')

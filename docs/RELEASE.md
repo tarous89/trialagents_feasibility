@@ -70,7 +70,7 @@ curl -sI https://feasibility.trialagents.com/about   # 200, public
 
 Then in a browser:
 
-1. `https://feasibility.trialagents.com/` sends a signed-out visitor to sign in. Sign up with a new account: the workspace opens on the example project "Full feasibility · EX-310 Phase 2b in IPF", labelled as an example. The browser console shows no CSP errors.
+1. `https://feasibility.trialagents.com/` sends a signed-out visitor to sign in. Sign up with a new account: the workspace opens on the example project "PACE Phase 2 trial in IPF", labelled as an example. The browser console shows no CSP errors.
 2. The public pages `/about`, `/connectors`, `/support`, `/privacy`, `/terms` answer without signing in.
 3. In the example project, sending anything is refused with "The example project never emails sites…". Create your own project, add a site with your own second address (a `+site` alias) as its contact, and draft a questionnaire with a CDA. Sending opens the plan gate on Free.
 4. Upgrade in Settings › Billing (Stripe test mode). After Stripe returns, Billing shows Premium. Send: the send panel names the automatic reminders.
@@ -96,7 +96,7 @@ Use two test accounts you own: A, the sponsor on a Premium test plan; B, a secon
 4. On Assessment › Views, click Ask Claude; the request lands in the chat. Ask for a comparison of eligible patients and weeks to activation; the view is saved, verified and shown.
 5. Ask Claude to add a site; it appears in the panel within a few seconds, logged as Claude.
 6. Ask Claude to draft a reminder; the send drawer opens with the draft. Edit it; sending from the example project is refused.
-7. Ask Claude to mark Ospedale San Lorenzo's CDA final: it refuses and offers to open the site panel. In the panel, a person can mark it final (logged as Claude workspace).
+7. Ask Claude to mark Ospedale San Lorenzo's CDA final: it does so with `edit_feasibility_project` `mark_cda_final`, without emailing the site (Logs says Claude); ask it to undo that, and it does. Asked to mark it final and email the site, it shows the message and `send_feasibility_email` `mark_cda_final` is refused because the example project never emails. In the panel, a person can mark it final too (logged as Claude workspace).
 8. Settings › Billing states the plan and whether sending is included, with no prices or plan buttons. Personal and Support work inside the panel.
 9. In your own project (A's plan, B as the site): approve one email from Claude; B receives it and Logs shows Claude.
 10. Run the five positive and three negative cases of `docs/CLAUDE-SUBMISSION.md`, each in a fresh chat.
@@ -128,9 +128,9 @@ Same accounts A and B.
 5. Ask ChatGPT to add a site: it appears in the open workspace within seconds without the workspace being shown again; Logs says ChatGPT.
 6. Ask for a reminder draft: the send drawer opens with it. Edit it, ask "what does my draft say?", press Send: the example project refuses.
 7. Archive the example project from Overview: the in-page dialog names its open questionnaires; restore it. Ask ChatGPT to archive it: it names them and asks first.
-8. Settings › Billing states the plan only; a billing link opens the website.
+8. Settings › Billing states the plan only; a billing link opens the website. Ask ChatGPT to mark Ospedale San Lorenzo's CDA final: it calls `mark_feasibility_cda_final`, nobody is emailed and Logs says ChatGPT; ask it to undo that (`undo_feasibility_cda_final`).
 9. In your own project: attach a PDF and ask ChatGPT to add it to a draft questionnaire; send the questionnaire to B after ChatGPT shows the recipients and text; answer B's question from ChatGPT with an attached file.
-10. Run the five positive and three negative prompts from `plugin.json`, each in a fresh chat, checking each "Verify" line. They are repeatable on the example project.
+10. Run the five positive and three negative prompts from `plugin.json`, each in a fresh chat, checking each "Verify" line, on the example project as seeded (a new account, or reset as under Reviewer account).
 11. Settings › App on the website: ChatGPT connected; Disconnect works.
 
 ### Submitting
@@ -147,7 +147,7 @@ Same accounts A and B.
 | `open_feasibility`, `list_feasibility_projects`, `read_feasibility_project`, `read_feasibility_site`, `read_feasibility_responses`, `read_feasibility_logs`, `read_feasibility_screen`, `search_feasibility_directory`, `read_feasibility_directory_guide`, `list_feasibility_templates`, `list_feasibility_views`, `read_feasibility_view`, `read_feasibility_view_guide` | Yes | No | No |
 | `create_feasibility_project`, `add_feasibility_note`, `add_feasibility_site`, `comment_feasibility_site`, `log_feasibility_site_activity`, `create_feasibility_view` | No | No | No |
 | `update_feasibility_project`, `send_feasibility_email` (`file`) | No | Yes | Yes |
-| `delete_feasibility_project`, `archive_feasibility_project`, `restore_feasibility_project`, `update_feasibility_site`, `remove_feasibility_site`, `set_feasibility_site_stage`, `check_feasibility_qualifications`, `update_feasibility_checklist`, `save_feasibility_questionnaire` (`file`), `delete_feasibility_questionnaire`, `rate_feasibility_response`, `record_feasibility_selection`, `save_feasibility_settings`, `update_feasibility_view`, `save_feasibility_view_values`, `delete_feasibility_view` | No | Yes | No |
+| `delete_feasibility_project`, `archive_feasibility_project`, `restore_feasibility_project`, `update_feasibility_site`, `remove_feasibility_site`, `set_feasibility_site_stage`, `check_feasibility_qualifications`, `update_feasibility_checklist`, `mark_feasibility_cda_final`, `undo_feasibility_cda_final`, `save_feasibility_questionnaire` (`file`), `delete_feasibility_questionnaire`, `rate_feasibility_response`, `record_feasibility_selection`, `save_feasibility_settings`, `update_feasibility_view`, `save_feasibility_view_values`, `delete_feasibility_view` | No | Yes | No |
 | `feasibility_workspace_request` | — | — | — (app-only, `openai/visibility: private`, never offered to the model) |
 
 `update_feasibility_project` is open world because changing the owner emails the new owner. `file` marks the two tools with `openai/fileParams`. The connection requests the `mcp:tools` scope; Feasibility checks the member's role on every operation.
@@ -156,7 +156,7 @@ Attachments are downloaded only from ChatGPT's file store (`*.oaiusercontent.com
 
 ## Reviewer account
 
-One TrialAgents account for both directories, on Premium, whose workspace has the example project. The seed keeps CHU Val-de-Saône submitted and unrated and Ospedale San Lorenzo's CDA Returned, so the assessment case and the CDA refusal always hold; the example never emails. After rehearsing, reset it: delete "Pre-screen EX-310 extension", remove Hôpital Pasteur Nice and Charité Lung Centre, clear CHU Val-de-Saône's draft ratings and delete the test view (ask the assistant), or start from a new account.
+One TrialAgents account for both directories, on Premium, whose workspace has the example project. Its example project, "PACE Phase 2 trial in IPF", is what the review cases run on (prompts call it "my PACE project"): the seed has neither Hôpital Pasteur Nice nor Charité Lung Centre, a scope with eligibility criteria and facilities, CHU Val-de-Saône submitted with no ratings at all, and three responding sites that each give eligible patients, a per-patient budget and weeks to activation; the example never emails. The cases change it, so after rehearsing reset it: remove Hôpital Pasteur Nice and Charité Lung Centre, delete the "PACE pre-screen" draft, clear CHU Val-de-Saône's draft ratings and delete the test view (ask the assistant), or start from a new account. The activity log keeps the rehearsal's entries; that is expected.
 
 ## Known limits of this release
 

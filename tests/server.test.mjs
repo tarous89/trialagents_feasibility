@@ -99,7 +99,7 @@ test('a new owner gets a workspace and plans a project on Free; drafts save, sen
 test('new workspaces start with the example project; every path that emails is refused there, and it has no mail rows', async () => {
   const newcomer = {id: 'u:new', email: 'sam@example.com', firstName: 'Sam', lastName: 'Example'}
   const boot = await run(newcomer, {op: 'bootstrap'}), ws = boot.workspace
-  assert.equal(boot.projects.length, 1); assert.equal(boot.projects[0].example, true); assert.equal(boot.projects[0].name, 'Full feasibility · EX-310 Phase 2b in IPF')
+  assert.equal(boot.projects.length, 1); assert.equal(boot.projects[0].example, true); assert.equal(boot.projects[0].name, 'PACE Phase 2 trial in IPF')
   const ex = boot.projects[0].id, call = (op, input = {}) => run(newcomer, {op, workspace: ws, requestId: randomUUID(), input: {project: ex, ...input}})
   const s = await call('project.read')
   assert.equal(s.project.example, true)

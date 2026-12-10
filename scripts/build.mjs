@@ -62,10 +62,10 @@ console.log('dist/feasibility.html', Math.round(html.length / 1024) + ' KB · di
 // dist/emails/: every email as it is sent (example data), as the prototype writes them.
 new Function(shared[0])()
 const M = globalThis.FEASIBILITY_EMAILS, LOGO = 'https://intel.trialagents.com/trialagents-mark-black.png'
-const base = {org: 'Example Bio', user: 'Alex Example', userEmail: 'alex@example.com', site: 'Klinikum Nordstadt', contact: 'Henrike', project: 'Full feasibility · EX-310 Phase 2b in IPF', questionnaire: 'Full feasibility questionnaire',
+const base = {org: 'Example Bio', user: 'Alex Example', userEmail: 'alex@example.com', site: 'Klinikum Nordstadt', contact: 'Henrike', project: 'PACE Phase 2 trial in IPF', questionnaire: 'Full feasibility questionnaire',
   openUntil: '30 Dec 2026', previous: '18 Dec 2026', outstanding: ['Ospedale San Lorenzo'], answered: '3 of 7 sites', link: 'https://feasibility.trialagents.com/r/example', message: '', started: true, cda: true, cdaWaits: 'the questions',
   question: 'Can patients diagnosed by surgical lung biopsy before 2022 be counted under I2?', answer: 'Yes, if they would meet the 2022 guideline.', asked: 'Henrike Vogel', reason: 'We already run two IPF studies.', date: '4 Dec 2026', by: 'Henrike Vogel',
-  answers: '15 of 15', files: '3 files', progress: '3 of 7 sites', role: 'Editor', expires: '23 Dec 2026', returnedBy: 'Giulia Ferri', colleague: 'Anna', addedBy: 'Tomasz Lewandowski', items: [['Full feasibility · EX-310 Phase 2b in IPF', [['Responses to assess', '2']]]]}
+  answers: '15 of 15', files: '3 files', progress: '3 of 7 sites', role: 'Editor', expires: '23 Dec 2026', returnedBy: 'Giulia Ferri', colleague: 'Anna', addedBy: 'Tomasz Lewandowski', items: [['PACE Phase 2 trial in IPF', [['Responses to assess', '2']]]]}
 await mkdir(here('../dist/emails/'), {recursive: true})
 for (const key of Object.keys(M.T)) {
   const m = M.render(key, base, LOGO)
