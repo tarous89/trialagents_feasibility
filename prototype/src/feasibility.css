@@ -842,3 +842,12 @@ button.chip-stat.chip-link{border:0;font-size:inherit}
 /* Revision 11: sidebar hidden from the header toggle. */
 body.rail-hidden .layout{grid-template-columns:minmax(0,1fr)!important}
 body.rail-hidden #rail{display:none}
+/* Revision 12: quiet comment icons on the Assessment table. */
+.asm .rate-cell{gap:4px}
+.asm .rate-cell .icon-btn{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:#aab6c2}
+.asm .rate-cell .icon-btn svg{width:15px;height:15px}
+.asm .rate-cell .icon-btn:hover,.asm .rate-cell .icon-btn:focus-visible{background:#eef2f6;color:#33445a}
+.asm .rate-cell .icon-btn.on{background:transparent;border:0;color:#6b7f92}
+.asm .rate-cell .icon-btn.on:hover{background:#eef2f6;color:#33445a}
+.asm .c-stage .rate-cell{display:flex;align-items:center}
+.asm .c-stage .rate-cell select{flex:1;min-width:0}

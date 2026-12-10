@@ -161,6 +161,10 @@ document.addEventListener('click', e => {
   if (d.blDel) { const [q, li] = draftCol(d.blDel); q.lines.splice(li, 1); return render(); }
   if (d.previewSupplier != null) { S.returnTo = {view: S.view, qId: S.qId, qTab: S.qTab, building: S.building, draft: S.draft}; S.surface = 'supplier'; S.sup.step = 'respond'; S.sup.tab = 'overview'; render(); $('#app').scrollTop = 0; return; }
   if (d.openResp) { closeDrawer(); go({view: 'responses', respId: d.openResp}); if (d.focus) later(() => $('#' + d.focus)?.scrollIntoView({block: 'start'})); return; }
+  if (d.stageComment) return stageNoteDrawer(d.stageComment);
+  if (d.saveStageNote) { const v = V(p, d.saveStageNote), text = $('#stage-note-text').value.trim(); if (!text && !v.stageNote) return closeDrawer();
+    if (text) { v.stageNote = {text, by: D.user.name, date: D.today}; (v.comments = v.comments || []).push({date: D.today, by: D.user.name, text: 'Stage ' + stageOf(p, v) + ': ' + text}); } else delete v.stageNote;
+    closeDrawer(); notify((text ? 'Comment saved on ' : 'Comment removed from ') + v.name); return render(); }
   if (d.openAssess) { closeDrawer(); go({view: 'responses', respId: d.openAssess}); later(() => $('#assessment')?.scrollIntoView({block: 'start'})); return; }
   if (d.openAssessment) { closeDrawer(); return go({view: 'assessment', atab: 'Table', atQ: recipientOf(p, d.openAssessment)?.fq.id, atHighlight: d.openAssessment}); }
   if (d.answer) {
@@ -216,7 +220,6 @@ document.addEventListener('change', e => {
   if (d.supCdaUpload != null) { const {rec} = recipientOf(SUP, SUP_SITE), f = t.files[0], who = contact(SUP, V(SUP, SUP_SITE).contacts[0].id); if (!f) return; rec.cda = rec.cda || {}; rec.cda.downloaded = rec.cda.downloaded || D.today; rec.cda.returned = {date: D.today, by: who.name, side: 'site', file: fileOf(f)}; notify('Prototype: signed CDA uploaded. ' + org() + ' sees Returned' + (D.prefs.cda ? ' and ' + D.user.name + ' is emailed' : '') + '.'); return render(); }
   if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; render(); return columnsDrawer(); }
   if (d.acolgroup) { const g = assessGroups(p, Q(p, S.atQ), submitted(p, S.atQ)).find(x => x.id === d.acolgroup), ids = g.cols.map(c => c.id); S.ahide = t.checked ? S.ahide.filter(x => !ids.includes(x)) : [...new Set([...S.ahide, ...ids])]; if (t.checked) S.agroups[g.id] = true; render(); return columnsDrawer(); }
-  if (d.stageNote) { const v = V(p, d.stageNote), text = t.value.trim(); if (!text) return; v.stageNote = {text, by: D.user.name, date: D.today}; (v.comments = v.comments || []).push({date: D.today, by: D.user.name, text: 'Stage ' + stageOf(p, v) + ': ' + text}); notify('Comment saved on ' + v.name); return render(); }
   if (d.af) { if (d.af === 'questionnaire') S.atQ = t.value; else S.af[d.af] = t.value; return render(); }
   if (d.qAttach) { $('#qf-' + d.qAttach).innerHTML = fileChips([...t.files].map(fileOf)); return; }
   if (d.owner != null) { p.owner = t.value.trim() || p.owner; notify('Owner set to ' + p.owner); return render(); }
@@ -279,5 +282,5 @@ function fromHash() {
 }
 fromHash();
 window.addEventListener('hashchange', () => { fromHash(); render(); });
-window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, cdaFinalDrawer, columnsDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
+window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, cdaFinalDrawer, columnsDrawer, stageNoteDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
 render();

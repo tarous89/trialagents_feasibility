@@ -183,9 +183,9 @@ function assessmentTable(p) {
   const ch = shown.map(g => g.open ? g.cols.map((c, k) => '<th class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : ' qcol') + '" title="' + E(c.tip || '') + '"><span class="qlab">' + c.label + '</span></th>').join('') : '<th class="gstart shut"><small class="row-sub">' + E(g.shutLabel) + '</small></th>').join('');
   const rows = subs.map((s, i) => { const v = V(p, s.siteId), sn = v.stageNote;
     return '<tr' + (s.siteId === S.atHighlight ? ' class="hl"' : '') + '><th scope="row" class="c-site">' + siteName(p, s.siteId) + '<small class="row-sub">' + E(v.loc) + '</small><span class="site-links">' + link('View response', 'data-open-resp="' + s.siteId + '"') + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</span></th>' +
-      '<td class="c-stage">' + segSelect(p, v, 'data-segment') + (sn ? '<p class="stage-note" title="' + E(sn.text) + '">' + E(sn.text) + '</p>' + meta(sn.by, sn.date) : '') + '<input class="cell-input stage-input" data-stage-note="' + v.id + '" placeholder="' + (sn ? 'Change comment' : 'Add a comment') + '" aria-label="Comment on the stage of ' + E(v.name) + '"></td>' +
+      '<td class="c-stage"><div class="rate-cell">' + segSelect(p, v, 'data-segment') + '<button type="button" class="icon-btn' + (sn ? ' on' : '') + '" data-stage-comment="' + v.id + '" title="' + (sn ? 'Change the stage comment' : 'Comment on the stage') + '">' + icon(I.comment) + '<span class="sr">Comment on the stage of ' + E(v.name) + '</span></button></div>' + (sn ? '<p class="stage-note" title="' + E(sn.text) + '">' + E(sn.text) + '</p>' + meta(sn.by, sn.date) : '') + '</td>' +
       shown.map(g => g.open ? g.cols.map((c, k) => '<td class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : ' qcol') + '">' + c.cell(i) + '</td>').join('') : '<td class="gstart shut">' + g.shut(i) + '</td>').join('') + '</tr>'; }).join('');
-  return '<section class="panel asm-panel" style="margin-top:0"><div class="scroll" data-keep-scroll="asm"><table class="asm"><thead><tr><th rowspan="2" class="corner c-site">Site</th><th rowspan="2" class="corner c-stage">Stage</th>' + gh + '</tr><tr>' + ch + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Add questions and follow-ups with ' + link('Columns', 'data-acols') + '. Answers that are quantities are tagged Highest, Lowest or by 25% and 50% band; green marks the better end where one is known. Comments and the full assessment open from ' + i15(I.comment) + '.</p></section>';
+  return '<section class="panel asm-panel" style="margin-top:0"><div class="scroll" data-keep-scroll="asm"><table class="asm"><thead><tr><th rowspan="2" class="corner c-site">Site</th><th rowspan="2" class="corner c-stage">Stage</th>' + gh + '</tr><tr>' + ch + '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
 }
 // Column groups: the assessment, one group per questionnaire section (every question), then the follow-ups.
 function assessGroups(p, fq, subs) {
@@ -241,4 +241,14 @@ function viewBody(p, v) {
   if (v.id === 'v2') return table(['Site', 'Status', 'Sent', 'Downloaded', 'Returned', 'Final'], p.questionnaires.flatMap(fq => fq.recipients.filter(() => fq.cda).map(rec => { const c = rec.cda || {}, st = cdaStatus(fq, rec); return '<tr><td>' + E(V(p, rec.siteId).name) + '</td><td>' + (rec.declined ? tag('Site declined', 'risk') : tag(st, CDA_CLS[st])) + '</td><td>' + day(rec.sent) + '</td><td>' + day(c.downloaded) + '</td><td>' + (c.returned ? day(c.returned.date) + '<small class="row-sub">' + E(c.returned.by) + '</small>' : '—') + '</td><td>' + (c.final ? day(c.final.date) + '<small class="row-sub">' + E(c.final.by) + (c.final.note ? ' · ' + E(c.final.note) : '') + '</small>' : '—') + '</td></tr>'; })));
   const fq = p.questionnaires[0], grid = allQs(fq).find(q => q.type === 'grid' && q.rows_from === 'facilities');
   return table(['Site', 'Facility', 'Answer', 'Details'], subs.flatMap(s => p.scope.facilities.filter(f => f.level === 'Required').map(f => [s, f, s.answers[grid.id]?.rows?.[f.id]]).filter(([, , a]) => a && a.av !== 'On site').map(([s, f, a]) => '<tr><td>' + E(V(p, s.siteId).name) + '</td><td>' + E(f.text) + '</td><td>' + tag(a.av, a.av === 'Not available' ? 'risk' : 'warn') + '</td><td>' + E(a.dt || '—') + '</td></tr>')));
+}
+
+// Stage comment from the Assessment table: why a site is at its stage. Shown below the stage and kept in the site log.
+function stageNoteDrawer(sid) {
+  const p = P(), v = V(p, sid), sn = v.stageNote;
+  drawer('Stage comment · ' + E(v.name), '<p class="drawer-lead">Stage: <strong>' + E(stageOf(p, v)) + '</strong>. The comment shows below the stage on the Assessment table and is kept in the site log.</p>' +
+    '<label class="field">Comment<textarea id="stage-note-text" rows="4" placeholder="e.g. Strong PI and the fastest start-up; keep as backup if budget is too high">' + E(sn?.text || '') + '</textarea></label>' +
+    (sn ? '<small class="muted">Last changed by ' + E(sn.by) + ' · ' + dayY(sn.date) + '</small>' : ''),
+    '<button type="button" class="primary" data-save-stage-note="' + sid + '">Save comment</button>');
+  later(() => $('#stage-note-text')?.focus());
 }
