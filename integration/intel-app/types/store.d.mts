@@ -1,0 +1,2 @@
+import type {FeasibilityDb} from './types.mjs';
+export function feasibility(db:FeasibilityDb,options:{origin?:string;billing?:Function;directory?:{fetch?:(url:string,init?:RequestInit)=>Promise<Response>;base?:string;token?:string};account?:{read:(user:any)=>Promise<unknown>;save:(user:any,input:any)=>Promise<unknown>;support:(user:any,message:string)=>Promise<void>};secret?:string}):(user:unknown,request:unknown,source?:string)=>Promise<unknown>;

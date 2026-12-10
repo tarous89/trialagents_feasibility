@@ -527,3 +527,14 @@ The session appends one entry per step: date, step, commits (this repository, In
   - Recording the selection is a drawer with optional notices (Backup, Not selected), each shown before it is sent.
   - The prototype's Keep/Remove banner for copied sites is not kept: copying sites asks once, in the drawer.
   - Site contacts have first and last names (as `colleague.add`).
+
+### Step 5 · 10 Dec 2026 · done
+
+- `integration/intel-app/` copied from Outsource and renamed: the page route, the three APIs (`/api/feasibility`, `/respond`, `/events`), the MCP routes, the `.well-known` metadata, the ChatGPT OAuth shims, the info pages (content in step 13) and `types/` (with `mail.d.mts` and the directory search).
+- `adapter.ts`: `portable()` around Intel's shared client; the schema applied once per process by the routes, under the worker's lock; the site directory on `INTEL_MCP_BASE_URL` with `REPORT_PLAN_SERVICE_TOKEN`; the context key and the site-link secret.
+- `worker.mjs`: the schema under the lock, the JSON serializers, `portable()` for dates, delivery every 15 s and `scheduleWeekly` once an hour.
+- `scripts/stage-app.mjs`: no `host.patch`. Edits to Intel's files are listed in `integration/intel-app/edits.mjs` as exact search-and-replace pairs, all checked before any is written, and skipped when already made. `INTEL-EDITS.md` is the checklist.
+- Check: staged twice into a scratch worktree of Intel `origin/main` (682014a); both runs give the same tree (639109b…), and `SOURCE.md` names the full 40-character SHA.
+- Choices:
+  - `FEASIBILITY_CONTEXT_KEY` when set; otherwise HMAC-SHA256 with the label `trialagents-feasibility-context` over the first of `MCP_INTERNAL_SERVICE_TOKEN` and `DATABASE_URL` that is set (both are server secrets the service already has). The site-link secret is derived the same way with its own label, `trialagents-feasibility-links`. With neither set, Feasibility answers 503 rather than using a constant.
+  - The store and the MCP handlers are created on first use, so a build without the variables does not fail.
