@@ -100,7 +100,7 @@ async function ensureHome(q, u, source = 'web') {
     await audit(q, inserted.id, null, u, source, 'workspace.created', inserted.id)
     // New workspaces start with the example project; existing ones are never seeded again. Seeding is automatic, so
     // Intel's Admin counts leave it out (source 'system').
-    const example = await seedExample(q, inserted.id, u, person(u))
+    const example = await seedExample(q, inserted.id, u, person(u), String(source).startsWith('ChatGPT') ? 'ChatGPT' : 'Claude')
     await audit(q, inserted.id, example, u, 'system', 'project.example', example)
   }
   return inserted?.id ?? (await one(q, 'SELECT id FROM feasibility.workspace WHERE owner_id=$1', [u.id])).id

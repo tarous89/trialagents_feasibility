@@ -48,7 +48,10 @@ const VIEWS = [
 const placeholder = name => 'data:text/plain;base64,' + Buffer.from('Example document for TrialAgents Feasibility: ' + name + '\nThe example project is fictional.\n').toString('base64')
 const sizeOf = s => { const m = /^([\d.]+)\s*(KB|MB)$/.exec(s || ''); return m ? Math.round(+m[1] * (m[2] === 'MB' ? 1048576 : 1024)) : 1024 }
 
-export async function seedExample(q, w, u, name) {
+// assistant: the host the workspace was first opened from. What the prototype attributes to an assistant (a suggested site,
+// two views) is attributed to that one, so each host names only itself (docs/ASSISTANTS.md); the website uses Claude.
+export async function seedExample(q, w, u, name, assistant = 'Claude') {
+  const as = by => ['Claude', 'ChatGPT'].includes(by) ? assistant : by
   const shift = Math.round((Date.parse(R.today()) - Date.parse(BASE)) / 86400000)
   const d = v => v ? R.addDays(v, shift) : null
   const at = v => v ? d(v) + 'T09:00:00Z' : null
@@ -68,7 +71,7 @@ export async function seedExample(q, w, u, name) {
   for (const v of P.sites) {
     const id = ids[v.id] = randomUUID(), [city, country] = v.loc.split(', ')
     const body = R.site({name: v.name, department: v.dept, city, country, pi: v.pi, rank: v.rank, fit: v.fit, contacts: v.contacts.map(c => ({id: c.id, name: c.name, title: c.title, email: c.email})),
-      suggested: v.suggested ? {by: v.suggested.by, date: d(v.suggested.date), sources: v.suggested.sources} : null, sources: v.suggested?.sources ?? []})
+      suggested: v.suggested ? {by: as(v.suggested.by), date: d(v.suggested.date), sources: v.suggested.sources} : null, sources: v.suggested?.sources ?? []})
     const files = []
     for (const f of v.files) files.push({...(await file(f.name, f.size, id, 'sponsor', f.date)), by: f.by, date: d(f.date)})
     await q('INSERT INTO feasibility.site(workspace_id,project_id,id,body,stage,checklist,files,comments,log,qualified) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [w, project, id, json(body),
@@ -117,12 +120,12 @@ export async function seedExample(q, w, u, name) {
     const sid = ids[P.responses.find(r => r.id === rid).siteId]
     for (const [criterion, [rating, comment, by, date]] of [...Object.entries(crit), ...(P.verdicts[rid] ? [['overall', P.verdicts[rid]]] : [])])
       await q("INSERT INTO feasibility.rating(workspace_id,project_id,site_id,criterion,rating,comment,by_user,by_name,at,draft_by) VALUES($1,$2,$3,$4,$5,$6,'example',$7,$8,$9)",
-        [w, project, sid, criterion, rating, comment, by, at(date), ['Claude', 'ChatGPT'].includes(by) ? by : null])
+        [w, project, sid, criterion, rating, comment, as(by), at(date), ['Claude', 'ChatGPT'].includes(by) ? as(by) : null])
   }
   for (const v of VIEWS) {
     const hash = createHash('sha256').update(JSON.stringify(['live', canon(v.query), ''])).digest('hex')
     await q("INSERT INTO feasibility.view(workspace_id,project_id,id,title,summary,kind,renderer,query,hash,author_id,author_name,source,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,'live',$7,$8,'example',$9,$10,$11,$11)",
-      [w, project, randomUUID(), v.title, v.summary, v.kind, json(v.query), hash, v.by, ['Claude', 'ChatGPT'].includes(v.by) ? v.by : 'web', at(v.date)])
+      [w, project, randomUUID(), v.title, v.summary, v.kind, json(v.query), hash, as(v.by), ['Claude', 'ChatGPT'].includes(v.by) ? as(v.by) : 'web', at(v.date)])
   }
   return project
 }
