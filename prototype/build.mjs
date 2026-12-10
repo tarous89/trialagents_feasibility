@@ -22,6 +22,16 @@ const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
   script(marks) + script(data) + script(emails) + script(app) + '</html>'
 await mkdir(here('dist/'), {recursive: true})
 await writeFile(here('dist/index.html'), html)
+
+// dist/web/: the same page for feasibility.trialagents.com, served by the Intel web app under a strict CSP
+// (script-src 'self'): the scripts move to one file, loaded from /feasibility-assets/. Styles stay inline (allowed).
+const js = [marks, data, emails, app].join('\n;\n')
+const webHtml = html.replace(script(marks) + script(data) + script(emails) + script(app), '<script src="/feasibility-assets/feasibility.js"></script>')
+if (webHtml === html) throw new Error('web build: scripts not found')
+await mkdir(here('dist/web/'), {recursive: true})
+await writeFile(here('dist/web/feasibility.html'), webHtml)
+await writeFile(here('dist/web/feasibility.js'), js)
+console.log('dist/web/', Math.round(webHtml.length / 1024) + ' KB page,', Math.round(js.length / 1024) + ' KB script')
 console.log('dist/index.html', Math.round(html.length / 1024) + ' KB')
 
 // dist/emails/: every email as a standalone HTML file, plus index.html to review them side by side.
