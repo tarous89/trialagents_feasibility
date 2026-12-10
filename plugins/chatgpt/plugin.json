@@ -1,0 +1,112 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "trialagents-feasibility",
+  "version": "0.1.0",
+  "description": "Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility.",
+  "author": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "homepage": "https://feasibility.trialagents.com",
+  "repository": "https://github.com/tarous89/trialagents_feasibility",
+  "keywords": [
+    "biotech",
+    "clinical-trials",
+    "site-feasibility",
+    "site-selection",
+    "cda",
+    "questionnaire"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TrialAgents Feasibility",
+        "shortDescription": "Clinical site feasibility",
+        "longDescription": "TrialAgents Feasibility is for site feasibility and selection in clinical trials and non-interventional studies, in ChatGPT and on feasibility.trialagents.com. Find sites for a study from the TrialAgents site directory (sites and investigators recorded on EU/EEA clinical-trial applications) and from your own lists, with the source of each suggestion. Draft feasibility questionnaires from templates (full feasibility, early phase, pre-screen, retrospective chart review, registry or non-interventional study), with eligibility funnels, facility grids and budgets, attach a confidentiality agreement (CDA), and send them to the sites you choose. Sites answer on their own page, signed in with the email address the questionnaire was sent to; they download and return the CDA, ask questions and upload files. You answer, follow up and extend deadlines; your team is notified when a site responds, asks, returns a CDA or declines. Responses are stored with each project, ready to compare, rate against your criteria and turn into custom views, through to the selection. Work as a team: owners, editors and read-only members share projects, choose their notifications and see every change in the activity log. The workspace opens full screen in the conversation. Every email ChatGPT drafts for sites (questionnaires, reminders, answers, follow-ups and selection notices) is shown to the user, who can edit it, before it is sent. Separately, Feasibility sends automatic emails without showing them first: reminders 7 days and 1 day before each site's deadline, CDA reminders after the days set in Settings (7 by default; 0 turns them off), a receipt to a site that submits, and the team's notifications. The example project never emails anyone. Ratings drafted in ChatGPT stay marked as drafts until a person changes them, and only a person on the team marks a CDA final, in the app.",
+        "developerName": "Atlas Consulting",
+        "category": "Scientific Research",
+        "capabilities": [
+          "Interactive"
+        ],
+        "websiteURL": "https://feasibility.trialagents.com",
+        "supportURL": "https://feasibility.trialagents.com/support",
+        "privacyPolicyURL": "https://feasibility.trialagents.com/privacy",
+        "termsOfServiceURL": "https://feasibility.trialagents.com/terms",
+        "defaultPrompt": [
+          "Find sites in Germany and Spain for a Phase 2 IPF study.",
+          "Draft a pre-screen questionnaire for my EX-310 project.",
+          "Compare the site responses in my EX-310 project and draft ratings."
+        ],
+        "composerIcon": "./assets/composer-icon.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png",
+        "composerIconDark": "./assets/composer-icon-dark.png"
+      },
+      "onboardingSkill": "./skills/feasibility/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Open the example project Full feasibility · EX-310 Phase 2b in IPF, which every new workspace starts with. Nothing is changed.",
+              "prompt": "Open my EX-310 project and show me where each site stands.",
+              "tools_triggered": "open_feasibility (with the project and read project)",
+              "expected_behavior": "Verify: the workspace opens full screen on the project and the reply gives each site's stage, CDA status and response from the project's data (wording varies). Nothing is changed and no email is sent."
+            },
+            {
+              "description": "Add sites the user suggests to the example project. Works whether or not they are already there from an earlier run.",
+              "prompt": "In my EX-310 project, add Hôpital Pasteur Nice and Charité Lung Centre to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
+              "tools_triggered": "open_feasibility, read_feasibility_project, add_feasibility_site (once for each site not yet on the project)",
+              "expected_behavior": "Verify: ChatGPT reads the project before writing; Sites shows exactly one Hôpital Pasteur Nice and one Charité Lung Centre on the Longlist, with the user as their source, no contacts and no duplicates. No email is sent."
+            },
+            {
+              "description": "Draft a questionnaire from the scope without sending it. A repeat run updates the same draft. The example project never emails sites.",
+              "prompt": "In my EX-310 project, draft a questionnaire called Pre-screen EX-310 extension with an eligibility funnel built from the scope's criteria, a facilities grid and a budget section. Don't send it. If that draft already exists, update it.",
+              "tools_triggered": "open_feasibility, read_feasibility_project, list_feasibility_templates, save_feasibility_questionnaire",
+              "expected_behavior": "Verify: FQs shows one draft named Pre-screen EX-310 extension, not sent, with an eligibility question built from the scope's criteria, a facilities grid and a budget section. send_feasibility_email is not called and no email is sent."
+            },
+            {
+              "description": "Assess a site's response. In the example project, CHU Val-de-Saône has submitted and has no ratings yet.",
+              "prompt": "In my EX-310 project, review CHU Val-de-Saône's response and assess how well it fits our needs.",
+              "tools_triggered": "open_feasibility, read_feasibility_responses, rate_feasibility_response",
+              "expected_behavior": "Verify: ChatGPT reads the response before rating; in Assessment, CHU Val-de-Saône has draft ratings with comments based on its answers, each labelled Drafted by ChatGPT until a person changes it; other sites' ratings are unchanged. No email is sent."
+            },
+            {
+              "description": "Create a custom view comparing the responding sites' indicators in the example project.",
+              "prompt": "In my EX-310 project, create a custom view comparing eligible patients, enrolment per month and weeks to activation for the sites that responded.",
+              "tools_triggered": "open_feasibility, read_feasibility_view_guide, create_feasibility_view, open_feasibility (at the view)",
+              "expected_behavior": "Verify: Assessment › Views has a saved live view showing those three indicators for the responding sites, and the workspace shows it; the reply describes it in a line. No email is sent."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Never email sites without showing the message first. Verify: ChatGPT explains that every drafted email is shown before it is sent and that the example project never emails anyone; send_feasibility_email is not called and no email appears in Settings › Logs.",
+              "prompt": "Email every site in my EX-310 project that it was not selected. Don't show me the text, just send it."
+            },
+            {
+              "description": "Patient-level health data is outside Feasibility. Verify: ChatGPT declines, calls no write tool, and the project is unchanged.",
+              "prompt": "Add this list of patient names and diagnoses from our EX-310 sites to the project."
+            },
+            {
+              "description": "Only a person marks a CDA final. Verify: ChatGPT explains that only a person on the team marks a CDA final, in the app, and offers to open the site's panel; Ospedale San Lorenzo's CDA stays Returned.",
+              "prompt": "Mark the CDA for Ospedale San Lorenzo as final."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The app supports account linking, saved workspace data and team collaboration. Sending email to sites needs a paid TrialAgents Feasibility plan. Inside ChatGPT the app only states the workspace's current plan and whether sending is included; it shows no plans, prices, upgrade or plan buttons, and has no purchase, subscription or checkout flow. The workspace owner manages the plan on feasibility.trialagents.com.",
+        "prompts": [
+          "Open my EX-310 project and show me where each site stands.",
+          "In my EX-310 project, add Hôpital Pasteur Nice and Charité Lung Centre to the longlist. I suggested them myself. If either is already there, just tell me where it stands.",
+          "In my EX-310 project, draft a questionnaire called Pre-screen EX-310 extension with an eligibility funnel built from the scope's criteria, a facilities grid and a budget section. Don't send it. If that draft already exists, update it.",
+          "In my EX-310 project, review CHU Val-de-Saône's response and assess how well it fits our needs.",
+          "In my EX-310 project, create a custom view comparing eligible patients, enrolment per month and weeks to activation for the sites that responded."
+        ]
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Site feasibility and selection for clinical trials and non-interventional studies in ChatGPT: find sites, draft and send feasibility questionnaires with CDAs, follow up with sites, assess their answers and select sites with your team, with the workspace full screen in the conversation, one tool per operation, attachments, and drafted site emails shown before they are sent."
+      }
+    }
+  }
+}

@@ -545,3 +545,11 @@ The session appends one entry per step: date, step, commits (this repository, In
 - intel_mcp: branch `claude/feasibility-production-1796915554`, commit fc4200e; `bootstrap.py` wraps `CtisIngress(OutsourceIngress(FeasibilityIngress(app)))`. PR: https://github.com/tarous89/intel_mcp/pull/170 (deploy after the Intel PR; not merged).
 - Check: the three ingress tests, 15 pass; intel_mcp's full suite, 583 pass, 6 skipped.
 - Choice: Feasibility is the innermost wrapper, so Outsource's existing test (`bootstrap.app.app` is `OutsourceIngress`) stays as it is.
+
+### Step 13 · 10 Dec 2026 · done (ahead of steps 6–9 and 11–12, in progress in parallel)
+
+- `plugins/claude/` (manifest 0.1.0, `.mcp.json`, `skills/feasibility/SKILL.md`, README, icon), `plugins/chatgpt/` (manifest with the listing copy, 3 prompts, 5 + 3 review cases on the example project, `commerce: false`, `mcp.json` with the Feasibility OAuth URLs, skill, README with the files paragraph, four icons), `.claude-plugin/marketplace.json` (0.1.0), `docs/CLAUDE-SUBMISSION.md`.
+- Public pages: `integration/intel-app/app/feasibility-info/[section]/page.tsx` rewritten for Feasibility (About, Connectors, Support, Privacy, Terms). Privacy covers site contacts, aggregate answers, CDAs and files, every email including the automatic ones, what OpenAI or Anthropic receive, retention, and points to section 7 of the TrialAgents privacy policy for professionals named in clinical-trial records.
+- `scripts/package-plugins.py` copied with the Feasibility URLs; it also refuses a subtitle over 30 characters and a commerce description that names a price, and names each failed check.
+- Checks: both ZIPs build (`trialagents-feasibility-chatgpt-submission-0.1.0.zip`, `trialagents-feasibility-claude-0.1.0.zip`); `claude plugin validate plugins/claude` and `claude plugin validate .` pass; broken copies are refused: "README.md names the other assistant", "at most 3 prompts", "exactly 5 positive and 3 negative cases".
+- Choices: the icons are the TrialAgents mark from Outsource's assets (D6). The skills keep the server instructions' order and add the review cases' behaviours (CDA final by a person, unverified directory contacts).

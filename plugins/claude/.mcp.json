@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trialagents-feasibility": {
+      "type": "http",
+      "url": "https://mcp.trialagents.com/feasibility/claude"
+    }
+  }
+}

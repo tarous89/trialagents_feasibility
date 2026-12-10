@@ -1,0 +1,19 @@
+{
+  "name": "trialagents-feasibility",
+  "owner": {
+    "name": "Atlas Consulting",
+    "email": "contact@trialagents.com",
+    "url": "https://trialagents.com"
+  },
+  "metadata": {
+    "description": "TrialAgents Feasibility plugin for Claude: site feasibility and selection for clinical trials and non-interventional studies, from finding sites to the selection, in a workspace beside the chat."
+  },
+  "plugins": [
+    {
+      "name": "trialagents-feasibility",
+      "source": "./plugins/claude",
+      "description": "Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility.",
+      "version": "0.1.0"
+    }
+  ]
+}
