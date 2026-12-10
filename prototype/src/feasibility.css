@@ -772,3 +772,70 @@ td.code{width:38px;white-space:nowrap}
 .qa .a,.qa .q>span,.vq-input{min-width:0}
 .answer-table td,.answer-table th{white-space:normal}
 .answer-table td.num,.answer-table td.money,.answer-table td.code{white-space:nowrap}
+
+/* Revision 10 */
+/* Completed: a tag or chip that opens the response. */
+.tag-link,.chip-link{font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+button.tag.tag-link{border:0;font-size:12px;font-weight:500;line-height:1.4}
+button.chip-stat.chip-link{border:0;font-size:inherit}
+.tag-link:hover,.chip-link:hover{filter:brightness(.95)}
+/* Assessment table */
+.asm .site-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+.asm .site-links .text-link{font-size:13px!important;font-weight:500}
+.asm .rate-cell{display:flex;gap:6px;align-items:center}
+.asm .rate-cell select{flex:1;min-width:0;margin:0!important}
+.asm .rate-cell .icon-btn{flex:none;border:1px solid #d4dce4;border-radius:7px;background:#fff;color:#536478;padding:5px;cursor:pointer;line-height:0}
+.asm .rate-cell .icon-btn.on{background:#e6f2ec;border-color:#9cc3b0;color:#14644e}
+.asm .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.asm .cell-note{margin:8px 0 6px;font-size:13px;line-height:1.45;color:#33445a}
+.asm .meta{margin-top:4px}
+.asm .stage-note{margin:8px 0 4px;font-size:13px;line-height:1.45;color:#33445a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.asm .stage-input{margin-top:8px;padding:6px 8px;border:1px solid #c9d3dd;border-radius:7px;font-size:13px;background:#fff}
+.asm th.qcol,.asm td.qcol{min-width:240px;max-width:300px}
+.asm thead th.qcol .qlab,.asm thead th.ecol .qlab{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.asm td.ecol,.asm th.ecol{min-width:200px;max-width:240px}
+.asm td{line-height:1.45}
+.drawer-lead{font-size:14px;margin:0 0 16px;color:#33445a}
+.asm td{position:relative}
+.asm thead tr:nth-child(2) th{text-transform:none!important;letter-spacing:0!important}
+/* Side panels: room between text, fields, buttons and separators. */
+#drawer form>*+*{margin-top:0}
+#drawer .line{margin-bottom:20px}
+#drawer :where(p){margin:0 0 14px;line-height:1.55}
+#drawer .field{display:block;margin:0 0 18px}
+#drawer .field+small,#drawer .field+.muted{display:block;margin:-8px 0 18px}
+#drawer .banner{margin:0 0 18px}
+#drawer .outcome-opt{margin:6px 0 16px}
+#drawer .extend-date{margin:-6px 0 18px 30px}
+#drawer .risk-summary{margin:0 0 20px}
+#drawer .progress-grid{row-gap:16px}
+#drawer details{padding:18px 0;border-top:1px solid #e3e8ee}
+#drawer details>summary{margin-bottom:14px}
+#drawer details>p:last-child,#drawer details>small:last-child{margin-bottom:0}
+#drawer .inline-add{display:flex;gap:8px;margin:14px 0 10px}
+#drawer .inline-add+small,#drawer .cda-actions+p,#drawer .cda-actions+small{display:block;margin-top:10px}
+#drawer .cda-actions{margin:16px 0 12px}
+#drawer .file-btn{margin:6px 0 14px}
+#drawer .site-files{margin:0 0 12px;display:grid;gap:8px}
+#drawer .sub-h{margin:18px 0 10px}
+#drawer .checklist{display:grid;gap:8px;margin:0 0 6px}
+#drawer .assess-row{padding:14px 0}
+#drawer .contact-line{padding:10px 0}
+#drawer .note-entry{padding:10px 0;border-bottom:1px solid #edf0f3}
+#drawer .note-entry p{margin:6px 0 0}
+#drawer .log-row{padding:10px 0}
+#drawer .mail-link{margin:4px 0 8px}
+#drawer .mail-from{margin:6px 0 18px}
+#drawer .save{margin-top:24px;padding-top:18px;gap:10px}
+#drawer fieldset{margin:0 0 16px}
+#drawer .toggle{line-height:1.45}
+#drawer .to-list,#drawer .to-line{margin-bottom:16px}
+#drawer h3{margin:18px 0 10px}
+#drawer .cda-steps{margin:4px 0 20px}
+#drawer .file-chips+small,#drawer h3+.file-chips{display:block;margin-bottom:8px}
+#drawer .file-chips+small.muted{margin:0 0 18px}
+#drawer .send-contact{margin-top:8px}
+#drawer .send-contact:last-of-type{margin-bottom:18px}
+#drawer .files+small{display:block;margin:8px 0 18px}
+#drawer .send-contact+.field{margin-top:18px}
+#drawer .outcome-opt+div>p.muted,#drawer div+p.muted{margin-top:14px}

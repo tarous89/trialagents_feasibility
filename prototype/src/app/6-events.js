@@ -93,8 +93,9 @@ document.addEventListener('click', e => {
     closeDrawer(); notify('Prototype: sent to ' + plural(recs.length, 'site')); return go({view: 'questionnaires', building: null, draft: null, qId: null});
   }
   if (d.copyLink != null) { notify('Prototype: a share link would be created. You confirm which site it belongs to when it is used.'); return; }
-  if (d.agroup) { S.agroups[d.agroup] = !S.agroups[d.agroup]; return render(); }
+  if (d.agroup) { S.agroups[d.agroup] = S.agroups[d.agroup] === false; return render(); }
   if (d.acols != null) return columnsDrawer();
+  if (d.acolsReset != null) { S.ahideFor = null; render(); return columnsDrawer(); }
   if (d.acolsAll != null) { S.ahide = []; render(); if ($('#drawer').open) columnsDrawer(); return; }
   if (d.message) { const [k, qid, sid] = d.message.split('|'); return messageDrawer(k, qid, sid); }
   if (d.sendMessage) {
@@ -169,17 +170,7 @@ document.addEventListener('click', e => {
   }
   if (d.followup) { const text = $('#new-followup').value.trim(); if (!text) return notify('Write a follow-up first'); respOf(p, d.followup).followups.push({id: 'f' + Date.now(), q: text, by: D.user.name, date: D.today, files: []}); notify('Follow-up sent to ' + V(p, d.followup).name); return render(); }
   if (d.atab) return go({atab: d.atab, viewId: null});
-  if (d.select != null) return selectionDrawer();
-  if (d.confirmSelection != null) {
-    const notices = {}, picks = $$('[data-sel-seg]').map(s => [s.dataset.selSeg, s.value]).filter(([, seg]) => seg);
-    if (!picks.some(([, seg]) => seg === 'Selected')) return notify('Choose at least one site to select');
-    const mails = picks.filter(([sid]) => $('[data-sel-notice="' + sid + '"]')?.checked);
-    if (mails.length && !canSend()) return planGate('Selection notices are sent from Premium. Untick the emails to record the selection without them.');
-    for (const [sid, seg] of picks) { const v = V(p, sid), mail = mails.some(([x]) => x === sid); v.segment = seg; if (recipientOf(p, sid)) notices[sid] = [seg, mail ? D.today : '']; log(v, 'Selection', 'Marked ' + seg + (mail ? '; notice emailed' : '')); }
-    p.selection = {date: D.today, approver: $('#sel-approver').value || D.user.name, rationale: $('#sel-why').value, notices}; p.status = 'Sites selected';
-    closeDrawer(); notify('Selection recorded' + (mails.length ? '; ' + plural(mails.length, 'notice') + ' sent' : '')); return render();
-  }
-  if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.selection.notices[d.sendNotice]?.[0] || V(p, d.sendNotice).segment, true);
+  if (d.sendNotice) return outcomeDrawer(d.sendNotice, p.selection?.notices?.[d.sendNotice]?.[0] || V(p, d.sendNotice).segment, true);
   if (d.confirmOutcome) {
     const [sid, seg, only] = d.confirmOutcome.split('|'), v = V(p, sid), mail = $('[data-outcome-email]').checked;
     if (mail && !canSend()) return planGate('Selection notices are sent from Premium. You can still change the stage without emailing.');
@@ -188,7 +179,7 @@ document.addEventListener('click', e => {
     log(v, 'Selection', 'Marked ' + seg + (mail ? '; notice emailed' : ''));
     closeDrawer(); notify(v.name + ' marked ' + seg + (mail ? '; email sent' : '; no email sent')); return render();
   }
-  if (d.openView) return go({viewId: d.openView});
+  if (d.openView) { closeDrawer(); return go({view: 'assessment', atab: 'Custom views', viewId: d.openView}); }
   if (d.viewBack != null) return go({viewId: null});
   if (d.addSite != null) return addSiteDrawer();
   if (d.addContact) return drawer('Add contact', '<div class="grid"><label class="field">Name<input></label><label class="field">Title<input></label></div><label class="field">Email<input type="email"></label>', '<button type="button" class="primary" data-done="Prototype: contact would be added">Save</button>');
@@ -223,7 +214,9 @@ document.addEventListener('change', e => {
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
   if (d.cdaUpload) { const v = V(p, d.cdaUpload), {rec} = recipientOf(p, d.cdaUpload), f = t.files[0]; if (!f) return; rec.cda = rec.cda || {}; rec.cda.returned = {date: D.today, by: D.user.name, side: 'sponsor', file: fileOf(f)}; notify('Signed copy saved. The CDA shows Returned until you mark it final.'); render(); return siteDrawer(d.cdaUpload); }
   if (d.supCdaUpload != null) { const {rec} = recipientOf(SUP, SUP_SITE), f = t.files[0], who = contact(SUP, V(SUP, SUP_SITE).contacts[0].id); if (!f) return; rec.cda = rec.cda || {}; rec.cda.downloaded = rec.cda.downloaded || D.today; rec.cda.returned = {date: D.today, by: who.name, side: 'site', file: fileOf(f)}; notify('Prototype: signed CDA uploaded. ' + org() + ' sees Returned' + (D.prefs.cda ? ' and ' + D.user.name + ' is emailed' : '') + '.'); return render(); }
-  if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; return render(); }
+  if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; render(); return columnsDrawer(); }
+  if (d.acolgroup) { const g = assessGroups(p, Q(p, S.atQ), submitted(p, S.atQ)).find(x => x.id === d.acolgroup), ids = g.cols.map(c => c.id); S.ahide = t.checked ? S.ahide.filter(x => !ids.includes(x)) : [...new Set([...S.ahide, ...ids])]; if (t.checked) S.agroups[g.id] = true; render(); return columnsDrawer(); }
+  if (d.stageNote) { const v = V(p, d.stageNote), text = t.value.trim(); if (!text) return; v.stageNote = {text, by: D.user.name, date: D.today}; (v.comments = v.comments || []).push({date: D.today, by: D.user.name, text: 'Stage ' + stageOf(p, v) + ': ' + text}); notify('Comment saved on ' + v.name); return render(); }
   if (d.af) { if (d.af === 'questionnaire') S.atQ = t.value; else S.af[d.af] = t.value; return render(); }
   if (d.qAttach) { $('#qf-' + d.qAttach).innerHTML = fileChips([...t.files].map(fileOf)); return; }
   if (d.owner != null) { p.owner = t.value.trim() || p.owner; notify('Owner set to ' + p.owner); return render(); }
@@ -286,5 +279,5 @@ function fromHash() {
 }
 fromHash();
 window.addEventListener('hashchange', () => { fromHash(); render(); });
-window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, columnsDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
+window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, cdaFinalDrawer, columnsDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
 render();

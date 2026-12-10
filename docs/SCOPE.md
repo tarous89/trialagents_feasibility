@@ -51,9 +51,9 @@ One **Stage** column on Sites, replacing Outsource's segment, so the list shows 
 | Follows the questionnaire | FQ sent, CDA pending (a CDA is attached and not final), FQ received, Declined, No response (closed without an answer, or deactivated) | The records, automatically. The team cannot pick these |
 | Decision | Pre-selected, Selected, Backup, On hold, Not selected | The team, at any time. A decision overrides the automatic stage; choosing the automatic stage again clears it |
 
-Selected, Backup and Not selected offer an optional email to the site. Overview shows *Sites by stage*; Sites and Assessment filter by stage; the projection counts Selected and Pre-selected sites, then Backup.
-| Assessment | Ratings per assessment criterion (Strong, Viable, Weak, Needs clarification) with comments, and an overall verdict, as in Outsource; no weighting. Plus **computed indicators** from the answers (below). Assistants can draft ratings; drafts carry their name. The **Assessment table** has one row per site, with its stage beside the name (editable) and a *View response* button. Its columns are in groups that open and close: Assessment (open by default, ratings and comments edited in the table), Indicators, then one group per questionnaire section with every question as a column. *Columns* removes columns. Any answer that is a quantity is tagged automatically: Highest, Highest 25%, Highest 50%, Median, Lowest 50%, Lowest 25% or Lowest, in green at the better end where the question says which end is better. The **projection** shows only sums of answers (eligible patients, enrolment a month) and the months to the target when every site gave a rate; anything based on assumptions, such as consent or screen failure, is a custom view. |
-| Selection | Several sites are Selected and some kept as Backup. *Record selection* asks for the rationale and approver, moves the chosen sites, and offers opt-in notices (selected, backup, not selected). Feasibility stops here; material after selection is stored on each site. |
+Selected, Backup and Not selected offer an optional email to the site. Overview shows *Sites by stage*; Sites and Assessment filter by stage; the Projection view counts Selected and Pre-selected sites, then Backup.
+| Assessment | Ratings per assessment criterion (Strong, Viable, Weak, Needs clarification) with comments, and an overall verdict, as in Outsource; no weighting. Assistants can draft ratings; drafts carry their name. The **Assessment table** has one row per site: the name with *View response* and *Edit assessment* text links, then the stage (editable) with an optional comment below it, then the columns. Only the Assessment group shows by default: each criterion and the verdict is an editable rating, the existing comment and who wrote it, and a comment icon that opens the full assessment (comments are written there, not in the table). *Columns* shows any other column: one group per questionnaire section with every question, and a Follow-ups group with each follow-up question. Question headers are cut to three lines; the full text is in the tooltip. Any answer that is a quantity is tagged automatically: Highest, Highest 25%, Highest 50%, Median, Lowest 50%, Lowest 25% or Lowest, in green at the better end where the question says which end is better. The **projection** is not on the table: it is a built-in custom view. |
+| Selection | Several sites are Selected, Pre-selected or kept as Backup, by changing their stage on the Assessment table or the site panel; the comment below the stage records why and goes to the site log. Selected, Backup and Not selected offer opt-in notices to the site. Feasibility stops here; material after selection is stored on each site. |
 
 ## The CDA
 
@@ -113,7 +113,7 @@ Feasibility designs vary a lot, so nothing is fixed: the user (or an assistant) 
 
 ## Assessment
 
-The Assessment table (Table / Custom views toggle, filters, *Edit assessment* per site) keeps Outsource's rows (completion, criteria, overall verdict) and adds **computed indicators**, taken from questions marked with a `metric`:
+The Assessment table (Table / Custom views toggle, filters, *Columns*) keeps Outsource's criteria and overall verdict, one row per site, and can show every question of the questionnaire as a column, hidden until the user picks it. Questions marked with a `metric` feed the rank tags and the projection:
 
 - eligible patients for the counting period (the eligibility question's final row);
 - realistic enrolment per month (`enrolment_rate`);
@@ -122,7 +122,9 @@ The Assessment table (Table / Custom views toggle, filters, *Edit assessment* pe
 - required facilities and qualifications met (from grids built on the scope, and from qualification checks);
 - budget: one-off total and per-patient total.
 
-Above the table: projected patients from Selected sites (and with Backup sites) against the target number, and the projected enrolment period at the sites' combined monthly rate. These are calculated, never written by an assistant. There is no weighting.
+**Projection** is a built-in custom view, not part of the table: eligible patients and enrolment a month summed from the answers of Selected and Pre-selected sites, then with Backup sites, then all responding sites, against the target, with the months to the target when every site gave a rate. It is calculated, never written by an assistant; anything that needs an assumption, such as consent or screen failure, is in the *Enrolment scenarios* view. There is no weighting.
+
+On the Sites list and the questionnaire page, a site that has submitted shows **Completed**, underlined: it opens the response.
 
 ## Finding sites
 

@@ -54,7 +54,7 @@ function siteActions(p, v) {
     if (!p.selection && p.questionnaires.length) out.push(['Send questionnaire', 'data-send-site="' + v.id + '"']);
   } else if (s.label === 'Past deadline') out.push(['Extend deadline', 'data-extend="' + s.fq.id + '|' + v.id + '"'], ['Deactivate', msg('deactivate')]);
   else if (isOpen(s)) out.push(['Remind', msg('remind')], ['Deactivate', msg('deactivate')]);
-  else if (s.label === 'Response received') {
+  else if (s.label === 'Completed') {
     if (needsAssessing(p, resp)) out.push(['Assess', 'data-open-assess="' + v.id + '"']);
     out.push(['Send follow-up', 'data-open-resp="' + v.id + '" data-focus="followups"']);
   } else if (!p.selection) out.push(['Resend', msg('resend')]);
@@ -68,6 +68,8 @@ function latestCell(p, v) {
   const e = siteEvents(p, v.id)[0];
   return e ? '<span class="latest">' + kindIcon(e[1], 'sm') + '<span>' + E(e[2]) + '<span class="meta-line">' + meta(e[3], e[0]) + '</span></span></span>' : '<small class="muted">Nothing yet</small>';
 }
+// A site that answered: a Completed tag that opens its response.
+const doneTag = (sid, label = 'Completed') => '<button type="button" class="tag good tag-link" data-open-resp="' + sid + '" title="Open the response">' + label + '</button>';
 const carriedLine = c => 'From ' + E(c.project) + ' · final ' + day(c.date);
 function cdaCell(p, v) {
   const x = recipientOf(p, v.id);
@@ -85,7 +87,7 @@ function fqCell(p, v) {
   const state = {Closed: ['Closed ' + day(s.date), ''], Deactivated: ['Deactivated ' + day(s.date), ''], 'Past deadline': ['Past deadline', 'warn']}[s.label];
   const own = s.rec.deadline && s.rec.deadline > s.fq.deadline;
   return '<span class="cell-line wrap"><span class="item-name">' + E(s.fq.title) + '</span>' + link('View questionnaire', 'data-open-questionnaire="' + s.fq.id + '"') + '</span>' +
-    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (state ? tag(state[0], state[1]) : '');
+    '<small class="row-sub">Sent ' + day(s.rec.sent) + (['Closed', 'Deactivated'].includes(s.label) ? '' : (s.rec.opened ? ' · opened ' + day(s.rec.opened) : ' · not opened') + ' · deadline ' + day(expiry(s.fq, s.rec)) + (own ? ' (extended)' : '')) + '</small>' + (s.label === 'Completed' ? doneTag(v.id) : state ? tag(state[0], state[1]) : '');
 }
 function responseCell(p, v) {
   const resp = respOf(p, v.id), s = reqStatus(p, v.id);
@@ -95,7 +97,7 @@ function responseCell(p, v) {
   const lk = link('View response', 'data-open-resp="' + v.id + '"');
   if (!resp.submitted) return '<span class="cell-line wrap">' + tag('In progress', 'info') + lk + '</span><small class="row-sub">Started ' + day(resp.started) + (s.fq ? (s.label === 'Past deadline' ? ' · deadline was ' : ' · due ') + day(expiry(s.fq, s.rec)) : '') + '</small>';
   const of = resp.followups.filter(f => !f.a).length;
-  return '<span class="cell-line wrap">' + tag('Received', 'good') + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + lk + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
+  return '<span class="cell-line wrap">' + doneTag(v.id) + (s.fq && isLate(s.fq, s.rec, resp) ? tag('Late', 'warn') : '') + '</span><small class="row-sub">' + dayY(resp.submitted) + (of ? ' · ' + plural(of, 'follow-up') + ' awaiting reply' : '') + '</small>';
 }
 function estimateCell(p, v) {
   const resp = respOf(p, v.id);
@@ -141,7 +143,7 @@ function renderProjects() {
 /* ---------- Overview: assembled from records only ---------- */
 function fqBar(p, fq) {
   const n = k => fq.recipients.filter(rec => reqStatus(p, rec.siteId).label === k).length;
-  return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Past deadline'), 'p'], [n('Site declined'), 'n'], [n('Closed') + n('Deactivated'), 'x']], '');
+  return stack([[n('Completed'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Past deadline'), 'p'], [n('Site declined'), 'n'], [n('Closed') + n('Deactivated'), 'x']], '');
 }
 // Every figure is a sum of the sites' answers (or the scope's target); anything assumed lives in Custom views.
 function projectionPanel(p) {
@@ -151,7 +153,7 @@ function projectionPanel(p) {
   const groups = [['Selected and pre-selected', ['Selected', 'Pre-selected']], ['With backup sites', ['Selected', 'Pre-selected', 'Backup']], ['All responding sites', null]].map(([l, segs]) => [l, projection(p, segs)]).filter(([, x]) => x.n);
   const part = (k, x) => x[k] < x.n ? ' <small class="muted">(' + x[k] + ' of ' + x.n + ' sites answered)</small>' : '';
   const scen = p.views.find(v => v.kind === 'Scenario');
-  return '<div class="pad proj" style="padding-top:0"><p class="muted panel-lead" style="padding:0 0 8px">Target: ' + E(d.target) + ' patients at ' + E(d.sites) + ' sites. Sums of the sites’ answers' + (el ? ' to “' + E(el.final_row || el.text) + '”' : '') + (en && !retro ? ' and “' + E(en.text) + '”' : '') + '; nothing is scaled or assumed.</p>' +
+  return '<div class="pad proj" style="padding-top:18px;padding-bottom:18px"><p class="muted panel-lead" style="padding:0 0 12px">Target: ' + E(d.target) + ' patients at ' + E(d.sites) + ' sites. Sums of the sites’ answers' + (el ? ' to “' + E(el.final_row || el.text) + '”' : '') + (en && !retro ? ' and “' + E(en.text) + '”' : '') + '; nothing is scaled or assumed.</p>' +
     groups.map(([l, x]) => '<div class="proj-row"><span class="proj-label">' + l + '<small>' + plural(x.n, 'site') + '</small></span><span class="proj-val">' + (retro
       ? '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible in the look-back' + part('withElig', x) + '</span><small>' + Math.round(x.eligible / d.target * 100) + '% of the target</small></span>' + meter(x.eligible / d.target * 100, '#2f8a64')
       : '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible a year' + part('withElig', x) + ' · <strong>' + num(x.rate) + '</strong> a month' + part('withRate', x) + '</span><small>' + (x.months ? 'About ' + plural(x.months, 'month') + ' to randomise ' + d.target : x.withRate ? 'Months to target once every site gives a rate' : 'No enrolment answers yet') + '</small></span>' + meter(x.rate ? Math.min(100, x.rate * 12 / d.target * 100) : 0, '#2f8a64')) + '</span></div>').join('') +
@@ -221,7 +223,7 @@ function renderSites(p) {
   const head = title('Sites', '<button class="primary" data-add-site>＋ Add site</button>');
   if (!p.sites.length) return head + '<section class="panel empty-panel"><div><h2>Build a longlist</h2><p>Add sites yourself, or ask an assistant: it can rank sites and investigators with TrialAgents Intel (EU/EEA trials), search the web, or read your own list or spreadsheet. Each check it makes cites a source; gaps stay Unknown.</p></div><div class="example-actions"><button class="primary" data-add-site>Add site</button></div>' + assistants('Find sites with', 'sites') + '</section>';
   const f = S.sf, opt = (k, label, vals) => '<label style="--control-width: 150px;">' + label + '<select data-sf="' + k + '"><option value="">All</option>' + vals.map(v => '<option' + (f[k] === v ? ' selected' : '') + '>' + E(v) + '</option>').join('') + '</select></label>';
-  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-sf="q" placeholder="Search sites" value="' + E(f.q) + '"></label>' + opt('segment', 'Stage', SEGMENTS.filter(sg => p.sites.some(v => stageOf(p, v) === sg))) + opt('cda', 'CDA', ['Sent', 'Downloaded', 'Returned', 'Final', 'No CDA']) + opt('fq', 'Questionnaire', ['No questionnaire', 'Waiting for CDA', 'Sent', 'Opened', 'In progress', 'Response received', 'Site declined', 'Expired', 'Deactivated']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-sf-reset>Reset</button></div></div>';
+  const filters = '<div class="filters adaptive-bar"><div class="filter-line"><label style="--control-width: 170px;">Search<input type="search" data-sf="q" placeholder="Search sites" value="' + E(f.q) + '"></label>' + opt('segment', 'Stage', SEGMENTS.filter(sg => p.sites.some(v => stageOf(p, v) === sg))) + opt('cda', 'CDA', ['Sent', 'Downloaded', 'Returned', 'Final', 'No CDA']) + opt('fq', 'Questionnaire', ['No questionnaire', 'Waiting for CDA', 'Sent', 'Opened', 'In progress', 'Completed', 'Past deadline', 'Site declined', 'Closed', 'Deactivated']) + opt('assessment', 'Assessment', ['Complete', 'In progress', 'Not started']) + '<button type="button" data-sf-reset>Reset</button></div></div>';
   const match = v => {
     const s = reqStatus(p, v.id), a = assessSummary(p, respOf(p, v.id)), cda = s.fq ? cdaStatus(s.fq, s.rec) || 'No CDA' : '';
     return (!f.q || (v.name + ' ' + v.loc + ' ' + v.pi).toLowerCase().includes(f.q.toLowerCase())) && (!f.segment || stageOf(p, v) === f.segment) && (!f.cda || cda === f.cda) && (!f.fq || s.label === f.fq) && (!f.assessment || a?.state === f.assessment);

@@ -118,15 +118,15 @@ function assessmentSide(p, resp) {
 
 /* ---------- Assessment ---------- */
 function renderAssessment(p) {
-  const head = title('Assessment', p.selection || !submitted(p).length ? '' : '<button class="primary" data-select>Record selection</button>');
+  const head = title('Assessment', '', 'Rate each site against the assessment criteria and set its stage here. Several sites can be Selected, Pre-selected or kept as Backup.');
   if (!submitted(p).length) return head + '<section class="panel empty-panel"><div><h2>Nothing to assess yet</h2><p>Once sites respond, their indicators appear here and you rate them against the scope’s assessment criteria from the response page.</p></div></section>';
   if (!Q(p, S.atQ)) S.atQ = p.questionnaires.find(fq => submitted(p, fq.id).length).id;
-  const toggle = '<div class="view-toggle"><div class="segmented" role="group" aria-label="View"><button type="button" data-atab="Table" aria-pressed="' + (S.atab === 'Table') + '">Table</button><button type="button" data-atab="Custom views" aria-pressed="' + (S.atab === 'Custom views') + '">Custom views' + (p.views.length ? ' · ' + p.views.length : '') + '</button></div></div>';
+  const toggle = '<div class="view-toggle"><div class="segmented" role="group" aria-label="View"><button type="button" data-atab="Table" aria-pressed="' + (S.atab === 'Table') + '">Table</button><button type="button" data-atab="Custom views" aria-pressed="' + (S.atab === 'Custom views') + '">Custom views · ' + (p.views.length + 1) + '</button></div></div>';
   const f = S.af, opt = (k, label, vals, attr = 'data-af') => '<label style="--control-width: 160px;">' + label + '<select ' + attr + '="' + k + '">' + (k === 'fq' ? '' : '<option value="">All</option>') + vals.map(([v, l]) => '<option value="' + E(v) + '"' + ((k === 'fq' ? S.atQ : f[k]) === v ? ' selected' : '') + '>' + E(l) + '</option>').join('') + '</select></label>';
   const pair = a => a.map(x => [x, x]);
   const filters = '<div class="filters adaptive-bar"><div class="filter-line">' + (p.questionnaires.length > 1 ? opt('fq', 'Questionnaire', p.questionnaires.filter(r => r.recipients.length).map(r => [r.id, r.title])) : '') +
-    opt('segment', 'Stage', pair(SEGMENTS.filter(sg => submitted(p).some(r => stageOf(p, V(p, r.siteId)) === sg)))) + opt('show', 'Assessment', [['complete', 'Fully assessed'], ['open', 'Not fully assessed']]) + opt('verdict', 'Overall verdict', pair([...RATINGS, 'Not assessed'])) + '<button type="button" data-af-reset>Reset</button><button type="button" data-acols>' + i15(I.settings) + ' Columns' + (S.ahide.length ? ' · ' + S.ahide.length + ' removed' : '') + '</button></div></div>';
-  return head + (p.selection ? selectionPanel(p) : panel('Projection', projectionPanel(p), 'proj-panel')) + toggle + (S.atab === 'Table' ? filters + assessmentTable(p) : renderViews(p));
+    opt('segment', 'Stage', pair(SEGMENTS.filter(sg => submitted(p).some(r => stageOf(p, V(p, r.siteId)) === sg)))) + opt('show', 'Assessment', [['complete', 'Fully assessed'], ['open', 'Not fully assessed']]) + opt('verdict', 'Overall verdict', pair([...RATINGS, 'Not assessed'])) + '<button type="button" data-af-reset>Reset</button><button type="button" data-acols>' + i15(I.settings) + ' Columns · ' + shownCount(p) + '</button></div></div>';
+  return head + toggle + (S.atab === 'Table' ? filters + assessmentTable(p) : renderViews(p));
 }
 // Position of a value among the sites that gave one: Highest, Highest 25%, Highest 50%, Median, Lowest 50%, Lowest 25%, Lowest.
 // dir says which end is better ('max' or 'min'), to colour the tag; without it the tag is neutral.
@@ -159,55 +159,56 @@ function questionColumn(p, q, n, subs) {
   else if (q.type === 'yes_no') cell = i => a(i) ? tag(a(i), a(i) === 'Yes' ? 'good' : '') : '';
   else cell = i => a(i) ? '<span class="clamp" title="' + E(a(i)) + '">' + E(a(i)) + '</span>' : '';
   const vals = subs.map((s, i) => val(i));
-  return {id: 'q:' + q.id, label: '<span class="qlab" title="' + E(q.text) + '">Q' + n + ' · ' + E(q.text) + '</span>', sub, cell: i => { const c = cell(i); return (c ? c + rankTag(vals, i, dir) : '<small class="muted">No answer</small>') + note(i); }};
+  return {id: 'q:' + q.id, label: 'Q' + n + ' · ' + E(q.text), tip: 'Q' + n + ' · ' + q.text, sub, cell: i => { const c = cell(i); return (c ? c + rankTag(vals, i, dir) : '<small class="muted">No answer</small>') + note(i); }};
 }
 const TYPE_LABEL = {short_text: 'Text', long_text: 'Text', number: 'Number', scale: 'Scale', date: 'Date', single_choice: 'Choice', multi_choice: 'Choices', yes_no: 'Yes or no', file: 'Files', eligibility: 'Patients per criterion', grid: 'Grid', budget: 'Budget'};
-// Sites as rows, with the stage beside the name; every question as a column, grouped by section; groups open and close.
+// Columns start hidden except the assessment; S.ahide is filled the first time for the questionnaire shown.
+function hiddenFor(p, fq) {
+  if (S.ahideFor !== fq.id) { S.ahideFor = fq.id; S.ahide = assessGroups(p, fq, submitted(p, fq.id)).filter(g => g.id !== 'assess').flatMap(g => g.cols.map(c => c.id)); }
+  return S.ahide;
+}
+function shownCount(p) {
+  const fq = Q(p, S.atQ), all = assessGroups(p, fq, submitted(p, fq.id)).flatMap(g => g.cols), hid = hiddenFor(p, fq);
+  return all.filter(c => !hid.includes(c.id)).length + ' of ' + all.length;
+}
+// Sites as rows, with the stage (and a comment on it) beside the name; columns in groups that open and close.
 function assessmentTable(p) {
   const fq = Q(p, S.atQ), f = S.af;
   const subs = submitted(p, fq.id).filter(s => (!f.segment || stageOf(p, V(p, s.siteId)) === f.segment) && (!f.show || (f.show === 'complete') === !needsAssessing(p, s)) && (!f.verdict || (verdictOf(p, s)?.[0] || 'Not assessed') === f.verdict));
   if (!subs.length) return '<section class="panel"><p class="pad">' + (submitted(p, fq.id).length ? 'No responses match these filters.' : 'No responses to this questionnaire yet.') + '</p></section>';
-  const groups = assessGroups(p, fq, subs), hidden = S.ahide;
-  const shown = groups.map(g => { const cols = g.cols.filter(c => !hidden.includes(c.id)); return {...g, cols, open: !!S.agroups[g.id]}; }).filter(g => g.cols.length);
+  const hidden = hiddenFor(p, fq), groups = assessGroups(p, fq, subs);
+  const shown = groups.map(g => ({...g, cols: g.cols.filter(c => !hidden.includes(c.id)), open: S.agroups[g.id] !== false})).filter(g => g.cols.length);
   const span = g => g.open ? g.cols.length : 1;
   const gh = shown.map(g => '<th class="ghead gstart" colspan="' + span(g) + '"><button type="button" class="group-toggle" data-agroup="' + g.id + '" aria-expanded="' + g.open + '" title="' + (g.open ? 'Close ' : 'Open ') + E(g.name) + '">' + i15(g.open ? I.minus : I.plus) + '<span>' + E(g.name) + '</span><small>' + g.cols.length + '</small></button></th>').join('');
-  const ch = shown.map(g => g.open ? g.cols.map((c, k) => '<th class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : '') + '">' + c.label + (c.sub ? '<small class="row-sub">' + c.sub + '</small>' : '') + '</th>').join('') : '<th class="gstart shut"><small class="row-sub">' + E(g.shutLabel) + '</small></th>').join('');
-  const rows = subs.map((s, i) => { const v = V(p, s.siteId);
-    return '<tr' + (s.siteId === S.atHighlight ? ' class="hl"' : '') + '><th scope="row" class="c-site">' + siteName(p, s.siteId) + '<small class="row-sub">' + E(v.loc) + '</small><button type="button" class="mini-btn" data-open-resp="' + s.siteId + '">' + i15(I.responses) + ' View response</button></th>' +
-      '<td class="c-stage">' + segSelect(p, v, 'data-segment') + '</td>' +
-      shown.map(g => g.open ? g.cols.map((c, k) => '<td class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : '') + '">' + c.cell(i) + '</td>').join('') : '<td class="gstart shut">' + g.shut(i) + '</td>').join('') + '</tr>'; }).join('');
-  const nHidden = groups.flatMap(g => g.cols).filter(c => hidden.includes(c.id)).length;
-  return '<section class="panel asm-panel" style="margin-top:0"><div class="scroll" data-keep-scroll="asm"><table class="asm"><thead><tr><th rowspan="2" class="corner c-site">Site</th><th rowspan="2" class="corner c-stage">Stage</th>' + gh + '</tr><tr>' + ch + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">' + (nHidden ? plural(nHidden, 'column') + ' removed · ' + link('Show all columns', 'data-acols-all') + ' · ' : '') + 'Highest, Lowest and the 25% and 50% bands are worked out from the answers given, for any answer that is a quantity; green marks the better end where one is known. Ratings drafted by an assistant are marked draft until a person changes them.</p></section>';
+  const ch = shown.map(g => g.open ? g.cols.map((c, k) => '<th class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : ' qcol') + '" title="' + E(c.tip || '') + '"><span class="qlab">' + c.label + '</span></th>').join('') : '<th class="gstart shut"><small class="row-sub">' + E(g.shutLabel) + '</small></th>').join('');
+  const rows = subs.map((s, i) => { const v = V(p, s.siteId), sn = v.stageNote;
+    return '<tr' + (s.siteId === S.atHighlight ? ' class="hl"' : '') + '><th scope="row" class="c-site">' + siteName(p, s.siteId) + '<small class="row-sub">' + E(v.loc) + '</small><span class="site-links">' + link('View response', 'data-open-resp="' + s.siteId + '"') + link('Edit assessment', 'data-open-assess="' + s.siteId + '"') + '</span></th>' +
+      '<td class="c-stage">' + segSelect(p, v, 'data-segment') + (sn ? '<p class="stage-note" title="' + E(sn.text) + '">' + E(sn.text) + '</p>' + meta(sn.by, sn.date) : '') + '<input class="cell-input stage-input" data-stage-note="' + v.id + '" placeholder="' + (sn ? 'Change comment' : 'Add a comment') + '" aria-label="Comment on the stage of ' + E(v.name) + '"></td>' +
+      shown.map(g => g.open ? g.cols.map((c, k) => '<td class="' + (k ? '' : 'gstart') + (c.edit ? ' ecol' : ' qcol') + '">' + c.cell(i) + '</td>').join('') : '<td class="gstart shut">' + g.shut(i) + '</td>').join('') + '</tr>'; }).join('');
+  return '<section class="panel asm-panel" style="margin-top:0"><div class="scroll" data-keep-scroll="asm"><table class="asm"><thead><tr><th rowspan="2" class="corner c-site">Site</th><th rowspan="2" class="corner c-stage">Stage</th>' + gh + '</tr><tr>' + ch + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="pad muted" style="font-size:12px;margin:0">Add questions and follow-ups with ' + link('Columns', 'data-acols') + '. Answers that are quantities are tagged Highest, Lowest or by 25% and 50% band; green marks the better end where one is known. Comments and the full assessment open from ' + i15(I.comment) + '.</p></section>';
 }
-// Column groups: the assessment (editable), the calculated indicators, then one group per questionnaire section.
+// Column groups: the assessment, one group per questionnaire section (every question), then the follow-ups.
 function assessGroups(p, fq, subs) {
-  const ind = subs.map(s => indicators(p, s));
-  const numCol = (id, label, sub, get, fmt, dir) => { const vals = ind.map(get); if (!vals.some(x => x != null)) return null; return {id: 'i:' + id, label, sub, cell: i => vals[i] == null ? '<small class="muted">—</small>' : '<span class="num">' + fmt(vals[i]) + '</span>' + rankTag(vals, i, dir)}; };
   const sel = (attr, val, lab) => '<select class="mark ' + (val ? 'mark-' + val.split(' ')[0] : 'mark-none') + '" ' + attr + ' aria-label="' + E(lab) + '"><option value="">Not assessed</option>' + RATINGS.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
-  const editCell = (selAttr, noteAttr, lab, [rt, note, by, d], draft) => sel(selAttr, rt, lab) + '<textarea class="note-input cell-input" rows="2" placeholder="Comment" ' + noteAttr + ' aria-label="Comment on ' + E(lab) + '">' + E(note || '') + '</textarea>' + (by ? meta(by, d, draft) : '');
-  const assess = [...crits(p).map(c => ({id: 'c:' + c.id, label: E(c.text), sub: 'Rating', edit: true, cell: i => { const r = assessOf(p, subs[i])[c.id] || []; return editCell('data-rate="' + subs[i].id + '|' + c.id + '"', 'data-rate-note="' + subs[i].id + '|' + c.id + '"', c.text, r, A[r[2]] ? 'draft' : ''); }})),
-    {id: 'verdict', label: 'Overall verdict', sub: '', edit: true, cell: i => editCell('data-verdict="' + subs[i].id + '"', 'data-verdict-note="' + subs[i].id + '"', 'Overall verdict', verdictOf(p, subs[i]) || [])}];
-  const indicatorsCols = [
-    {id: 'i:completion', label: 'Completion', sub: 'Required questions', cell: i => { const c = completion(p, subs[i]); return c.done + ' of ' + c.total + (c.missing.length ? '<small class="row-sub">Missing: ' + c.missing.map(q => E(q.text)).join('; ') + '</small>' : ''); }},
-    numCol('eligible', 'Eligible patients', 'Meeting all criteria, ' + periodShort(p.scope), x => x.eligible, num, 'max'),
-    numCol('enrolment', 'Enrolment', 'Patients a month, the site’s estimate', x => x.enrolment_rate, num, 'max'),
-    numCol('screen', 'Screen failure', 'Expected, %', x => x.screen_failure, x => x + '%', 'min'),
-    numCol('start', 'Weeks to start', 'From the final protocol', x => x.startup_weeks, String, 'min'),
-    numCol('facilities', 'Required facilities on site', 'From the facilities grid', x => x.facilities?.met, String, 'max'),
-    {id: 'i:checked', label: 'Requirements checked', sub: 'On Sites, by your team', cell: i => { const q = qualSummary(p, V(p, subs[i].siteId)); return 'Required ' + q.met + ' of ' + q.total + ' met' + (q.part ? '<small class="row-sub">' + q.part + ' partly</small>' : ''); }},
-    numCol('oneoff', 'Budget, one-off', 'Start-up and other one-off lines', x => x.budget?.one_off, money, 'min'),
-    numCol('perpatient', 'Budget, per patient', '', x => x.budget?.per_patient, money, 'min')].filter(Boolean);
+  const rateCell = (sid, attr, lab, [rt, note, by, d], draft) => '<div class="rate-cell">' + sel(attr, rt, lab) + '<button type="button" class="icon-btn' + (note ? ' on' : '') + '" data-open-assess="' + sid + '" title="' + (note ? 'Comment: ' + E(note) + ' · open' : 'Comment in') + ' the full assessment">' + icon(I.comment) + '<span class="sr">Comments and the full assessment</span></button></div>' +
+    (note ? '<p class="cell-note clamp2" title="' + E(note) + '">' + E(note) + '</p>' : '') + (by ? meta(by, d, draft) : '');
+  const assess = [...crits(p).map(c => ({id: 'c:' + c.id, label: E(c.text), tip: c.text, edit: true, cell: i => { const r = assessOf(p, subs[i])[c.id] || []; return rateCell(subs[i].siteId, 'data-rate="' + subs[i].id + '|' + c.id + '"', c.text, r, A[r[2]] ? 'draft' : ''); }})),
+    {id: 'verdict', label: 'Overall verdict', tip: 'Overall verdict', edit: true, cell: i => rateCell(subs[i].siteId, 'data-verdict="' + subs[i].id + '"', 'Overall verdict', verdictOf(p, subs[i]) || [])}];
   let n = 0;
-  const sections = fq.sections.map(sec => ({id: 's:' + sec.id, name: sec.name, cols: sec.questions.map(q => questionColumn(p, q, ++n, subs)), shutLabel: 'Answered', shut: i => { const qs = sec.questions, d = qs.filter(q => isAnswered(q, subs[i])).length; return d + ' of ' + qs.length + (subs[i].comments && qs.some(q => subs[i].comments[q.id]) ? ' <span class="cell-comment" title="Has comments">' + i15(I.comment) + '</span>' : ''); }}));
-  return [{id: 'assess', name: 'Assessment', cols: assess, shutLabel: 'Overall verdict', shut: i => ratingTag((verdictOf(p, subs[i]) || [])[0]) || '<small class="muted">Not assessed</small>'},
-    {id: 'ind', name: 'Indicators', cols: indicatorsCols, shutLabel: 'Eligible patients', shut: i => ind[i].eligible != null ? '<span class="num">' + num(ind[i].eligible) + '</span> ' + periodShort(p.scope) : '<small class="muted">—</small>'}, ...sections];
+  const sections = fq.sections.map(sec => ({id: 's:' + sec.id, name: sec.name, cols: sec.questions.map(q => questionColumn(p, q, ++n, subs)), shutLabel: 'Answered', shut: i => { const qs = sec.questions, d = qs.filter(q => isAnswered(q, subs[i])).length; return d + ' of ' + qs.length; }}));
+  // Follow-ups differ per site: one column for each, answered or not asked.
+  const fus = []; subs.forEach(s => (s.followups || []).forEach(f => { if (!fus.some(x => x.q === f.q)) fus.push(f); }));
+  const fuCols = fus.map((f, k) => ({id: 'f:' + (f.id || k), label: 'Follow-up ' + (k + 1) + ' · ' + E(f.q), tip: f.q, cell: i => { const x = (subs[i].followups || []).find(y => y.q === f.q); return !x ? '<small class="muted">Not asked</small>' : x.a ? '<span class="clamp" title="' + E(x.a) + '">' + E(x.a) + '</span>' : tag('Awaiting reply', 'warn'); }}));
+  return [{id: 'assess', name: 'Assessment', cols: assess, shutLabel: 'Overall verdict', shut: i => ratingTag((verdictOf(p, subs[i]) || [])[0])},
+    ...sections, ...(fuCols.length ? [{id: 'fu', name: 'Follow-ups', cols: fuCols, shutLabel: 'Answered', shut: i => { const x = subs[i].followups || []; return x.filter(y => y.a).length + ' of ' + x.length; }}] : [])];
 }
-// Choose the columns of the assessment table.
+// Choose the columns: whole groups or single questions.
 function columnsDrawer() {
-  const p = P(), fq = Q(p, S.atQ), groups = assessGroups(p, fq, submitted(p, fq.id));
-  drawer('Columns', '<p style="font-size:14px">Untick a column to remove it from the table. Open or close a whole group from its heading in the table.</p>' +
-    groups.map(g => '<fieldset class="col-group"><legend>' + E(g.name) + '</legend>' + g.cols.map(c => '<label class="toggle"><input type="checkbox" data-acol="' + E(c.id) + '"' + (S.ahide.includes(c.id) ? '' : ' checked') + '> ' + c.label + '</label>').join('') + '</fieldset>').join(''),
-    '<button type="button" data-acols-all>Show all columns</button><button type="button" class="primary" data-close>Done</button>');
+  const p = P(); if (!Q(p, S.atQ)) S.atQ = p.questionnaires.find(x => submitted(p, x.id).length).id;
+  const fq = Q(p, S.atQ), groups = assessGroups(p, fq, submitted(p, fq.id)), hid = hiddenFor(p, fq);
+  drawer('Columns', '<p class="drawer-lead">Tick the questions to show as columns. Tick a group’s name to show or remove all of it.</p>' +
+    groups.map(g => { const on = g.cols.filter(c => !hid.includes(c.id)).length; return '<fieldset class="col-group"><legend><label class="toggle"><input type="checkbox" data-acolgroup="' + g.id + '"' + (on === g.cols.length ? ' checked' : '') + '> ' + E(g.name) + ' <small class="muted">' + on + ' of ' + g.cols.length + '</small></label></legend>' + g.cols.map(c => '<label class="toggle"><input type="checkbox" data-acol="' + E(c.id) + '"' + (hid.includes(c.id) ? '' : ' checked') + '> <span title="' + E(c.tip || '') + '">' + c.label + '</span></label>').join('') + '</fieldset>'; }).join(''),
+    '<button type="button" data-acols-reset>Assessment only</button><button type="button" data-acols-all>Show all</button><button type="button" class="primary" data-close>Done</button>');
 }
 function selectionPanel(p) {
   const s = p.selection, group = sg => p.sites.filter(v => v.segment === sg);
@@ -215,13 +216,15 @@ function selectionPanel(p) {
   return '<section class="panel award"><div class="pad"><div class="line"><h2>' + icon(I.select) + ' ' + plural(group('Selected').length, 'site') + ' selected' + (group('Backup').length ? ', ' + group('Backup').length + ' backup' : '') + '</h2>' + tag('Sites selected', 'good') + '</div><dl class="grid3"><div><dt>Decided</dt><dd>' + dayY(s.date) + ' · ' + E(s.approver) + '</dd></div><div><dt>Projection</dt><dd>' + (() => { const x = projection(p, ['Selected']); return num(x.eligible) + ' eligible ' + periodShort(p.scope) + ' against a target of ' + p.scope.design.target; })() + '</dd></div><div><dt>Not selected</dt><dd>' + (group('Not selected').map(v => E(v.name) + (s.notices[v.id] && !s.notices[v.id][1] ? ' · ' + link('Send notice', 'data-send-notice="' + v.id + '"') : '')).join('<br>') || '—') + '</dd></div></dl><p style="margin-top:12px"><strong>Rationale.</strong> ' + E(s.rationale) + '</p></div>' +
     '<h2 style="border-top:1px solid #e1e6ec">Selected and backup sites</h2><div class="pad" style="padding-top:0">' + [...group('Selected'), ...group('Backup')].map(siteLine).join('') + '<p class="muted" style="font-size:13px;margin:10px 0 0">Feasibility ends here. Files and a checklist for each site, such as contracts and approvals, are kept in its site panel.</p></div></section>';
 }
+const PROJECTION_VIEW = {id: 'proj', title: 'Projection', summary: 'Eligible patients and enrolment a month, summed from the sites’ answers, against the target. Calculated, never edited.', kind: 'Calculated'};
 function renderViews(p) {
+  if (S.viewId === 'proj') return '<div style="margin:0 0 12px"><button class="link crumb" data-view-back>All custom views</button><h2 style="font-size:20px;margin:0">Projection</h2><small class="muted">Built in · calculated from the answers</small></div>' + panel('', projectionPanel(p));
   if (S.viewId) {
     const v = p.views.find(x => x.id === S.viewId);
     return '<div style="margin:0 0 12px"><button class="link crumb" data-view-back>All custom views</button><h2 style="font-size:20px;margin:0">' + E(v.title) + '</h2>' + meta(v.by, v.date, 'live data') + '</div>' + panel('', '<div class="view-frame">' + viewBody(p, v) + '</div>');
   }
   const cols = 'grid-template-columns: minmax(240px, 2fr) 110px minmax(160px, 1fr);';
-  return list(cols, ['View', 'Type', 'Created'], p.views.map(v => row(cols, ['<button type="button" class="item-link" data-open-view="' + v.id + '">' + E(v.title) + '</button><small class="row-sub">' + E(v.summary) + '</small>', E(v.kind), meta(v.by, v.date)])), 600) +
+  return list(cols, ['View', 'Type', 'Created'], [PROJECTION_VIEW, ...p.views].map(v => row(cols, ['<button type="button" class="item-link" data-open-view="' + v.id + '">' + E(v.title) + '</button><small class="row-sub">' + E(v.summary) + '</small>', E(v.kind), v.by ? meta(v.by, v.date) : '<small class="muted">Built in</small>'])), 600) +
     '<section class="panel" style="margin-top:16px"><div class="pad"><p style="margin:0 0 10px;font-size:14px">Ask an assistant for any view of this project, such as an enrolment projection, a CDA tracker, a variable completeness heat map or a budget comparison, and save it here.</p>' + assistants('Create with', 'view') + '</div></section>';
 }
 function viewBody(p, v) {
