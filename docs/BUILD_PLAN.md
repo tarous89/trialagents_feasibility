@@ -1,0 +1,482 @@
+# TrialAgents Feasibility: build plan for one autonomous session
+
+Status: revision 1 (10 Dec 2026). The plan is written to run from start to finish in one session with no questions to the user. Each step names:
+- what to build;
+- what to copy from Outsource;
+- the check that ends it.
+
+The session then moves on by itself.
+
+What to build is in:
+- [PRODUCTION.md](PRODUCTION.md): server, site page, email, billing, hosting;
+- [ASSISTANTS.md](ASSISTANTS.md): MCP tools, panels, plugins, listing, review cases;
+- [SCOPE.md](SCOPE.md), [QUESTIONNAIRE_SCHEMA.md](QUESTIONNAIRE_SCHEMA.md), [NOTIFICATIONS.md](NOTIFICATIONS.md): the product.
+
+The reviewed prototype in `prototype/` is the reference for every screen.
+
+## Definition of done
+
+1. `npm test` passes in this repository. That covers server, site page, web flows in a browser, MCP for both hosts, both panels in a simulated host, OAuth shims, naming, and ingress.
+2. One pull request in `intel_agent_app` holds:
+   - the staged app, APIs, worker thread and MCP endpoints;
+   - OAuth wiring and public pages;
+   - Admin and email registration.
+
+   It must pass `npx tsc --noEmit`, `npx eslint` on the changed files, `npx next build` and Intel's own tests. **It is not merged.**
+3. One pull request in `intel_mcp` adds `FeasibilityIngress` with tests. **It is not merged.**
+4. `dist/` holds:
+   - `trialagents-feasibility-claude-0.1.0.zip`;
+   - `trialagents-feasibility-chatgpt-submission-0.1.0.zip`;
+   - the private-test ChatGPT ZIP when an app id is known.
+
+   `claude plugin validate` passes.
+5. `docs/RELEASE.md` is rewritten for production. It covers:
+   - what is where;
+   - the one-time setup;
+   - the merge order;
+   - the checks after deploy;
+   - the annotation table;
+   - the real-host test lists for Claude and ChatGPT;
+   - the submission steps.
+6. The progress log at the end of this file is complete, and every commit is pushed.
+
+## Ground rules for the session
+
+**Never stop to ask.**
+- Where this plan or the docs leave a choice open, take the default written here.
+- Record the choice in the progress log.
+
+**Commits.**
+- Commit and push to `main` in this repository after each step. The step's number goes in the message.
+- In `intel_agent_app` and `intel_mcp`, work on one branch each, named `claude/feasibility-production-<timestamp>`. Open the pull request with the GitHub REST API, then push to the same branch as steps add to it.
+
+**Never do any of these. Each needs the user:**
+- merge a pull request;
+- change Render, DNS or environment variables;
+- create Stripe objects;
+- submit a plugin;
+- email anyone.
+
+**Context can be compacted.** The session works from the progress log:
+- After each step it records the commit SHAs, check results and choices.
+- On resuming it reads the log and continues at the first unfinished step.
+
+**When a check fails three times:**
+- record the failure and its output in the log;
+- leave the code in a committed state that does not break earlier checks;
+- go on with the next step that does not depend on it.
+
+**Copy before writing.**
+- Every Outsource file named below is copied and renamed first, then changed. Its comments that explain *why* are kept.
+- Outsource is the source of truth for behaviour that this plan does not describe.
+
+**Privacy.**
+- No personal details in repository content. Example data uses `example.com` and `.example` addresses.
+- No model names in repository content.
+
+**Commit trailers** are those of the session.
+
+### What the session needs
+
+| Repository | Access | Why |
+| --- | --- | --- |
+| `tarous89/trialagents_feasibility` | push to `main` | the build |
+| `tarous89/trialagents_outsource` | read | the source to copy |
+| `tarous89/intel_agent_app` | push a branch, open a PR | staging, OAuth, Admin, email |
+| `tarous89/intel_mcp` | push a branch, open a PR | the `mcp.trialagents.com` ingress |
+
+**Tools.**
+- Node 22 and npm. Packages come from the public registry.
+- The preinstalled Playwright Chromium, for browser tests.
+- Python 3, for packaging and the ingress tests.
+- `npm i -g @anthropic-ai/claude-code` if `claude plugin validate` is missing.
+
+**Network.** Cloud sessions cannot reach `*.trialagents.com`. Everything is tested locally:
+- PGlite stands in for Postgres;
+- stubs stand in for Stripe, Resend and the Intel search.
+
+Checks against the real hosts are listed in RELEASE.md for the user.
+
+## Decisions before building
+
+These were open when the plan was written. The defaults below apply unless the user's answers in the conversation say otherwise. In that case the session updates this table first.
+
+| # | Question | Default |
+| --- | --- | --- |
+| D1 | Where do assistants get ranked sites and investigators? | The server calls the same TrialAgents Intel search as Site Agent (`/internal/site-agent/search`, as a job, [PRODUCTION.md](PRODUCTION.md#site-directory)). Recorded contact emails are left out; the user adds contacts |
+| D2 | Plan and price | Free and Premium at €249 a month, including the team. Stored `premium`; lookup key `trialagents_feasibility_premium_eur_249_monthly_v1` |
+| D3 | The public prototype at `feasibility.trialagents.com` | The Intel PR replaces it with the signed-in app. A new account starts with the example project. The prototype stays in this repository for reference |
+| D4 | Other repositories | The session pushes branches and opens PRs in `intel_agent_app` and `intel_mcp`, and never merges |
+| D5 | Reminder days | Fixed at 7 days and 1 day before the deadline (SCOPE's open question 1). CDA reminder days are a setting (default 7, 0 turns it off) |
+| D6 | Listing developer, contact, artwork | Atlas Consulting, contact@trialagents.com. The TrialAgents mark from Outsource's assets until Feasibility artwork exists |
+| D7 | Site Agent's "Feasibilities" teaser on site.trialagents.com | Left unchanged |
+| D8 | Versions | Both plugins `0.1.0`, bumped together with the marketplace entry |
+
+## Target layout of this repository
+
+```
+app/
+  server/    schema.sql rules.mjs params.mjs store.mjs respond.mjs mail.mjs billing.mjs live.mjs example.mjs directory.mjs
+  shared/    emails.js (exists) stages.js questionnaire.js views.js templates.js
+  web/       client.js app.js app.css panel-host.js claude.js chatgpt.js listings.json
+mcp/         tools.mjs http.mjs chatgpt-operations.mjs
+integration/
+  intel-app/ adapter.ts worker.mjs types/*.d.mts app/** (routes, info pages, oauth shims, .well-known) INTEL-EDITS.md
+  shared-mcp/ feasibility_ingress.py test_feasibility_ingress.py
+plugins/claude/ plugins/chatgpt/ .claude-plugin/marketplace.json
+scripts/     build.mjs dev-server.mjs stage-app.mjs package-plugins.py
+tests/       host-db.mjs server.test.mjs respond.test.mjs web.test.mjs mcp.test.mjs claude-widget.test.mjs chatgpt-widget.test.mjs oauth-endpoints.test.mjs naming.test.mjs
+prototype/   unchanged reference (its build keeps working)
+```
+
+`app/shared/emails.js` moves from its current path only if it is not already at `app/shared/`. The prototype build must keep reading it.
+
+## Steps
+
+### 0. Set up
+
+**Do.**
+- Add `package.json` with Outsource's dependencies and scripts (`test`, `build`, `dev`, `prototype`).
+- Add `.gitignore` for `node_modules`, `dist`, plugin ZIPs and test screenshots.
+- Copy `tests/host-db.mjs` and `app/server/params.mjs` unchanged.
+
+**Check.** `npm install` and `npm run prototype` succeed. `node --test` runs an empty suite.
+
+### 1. Shared modules
+
+**Do.**
+- `stages.js`: `stageOf()` and the stage lists, moved out of the prototype's `1-model.js`. The prototype imports the same file, so both always agree.
+- `questionnaire.js`: validation of the questionnaire and answers, following [QUESTIONNAIRE_SCHEMA.md](QUESTIONNAIRE_SCHEMA.md):
+  - every question type, including `eligibility`, `grid` and `budget`;
+  - metric tags;
+  - the CDA settings;
+  - limits.
+
+  It is used by the server and by the builder.
+- `views.js`: copied from Outsource, with the Feasibility datasets of [PRODUCTION.md](PRODUCTION.md#custom-views).
+- `templates.js`: the five assistant templates.
+
+**Check.** Unit tests:
+- every example in QUESTIONNAIRE_SCHEMA.md validates, and each broken variant is refused with a readable message;
+- `stageOf()` gives the stage the prototype shows for every site of the fixture;
+- every dataset produces rows from the example project.
+
+### 2. Server core
+
+**Do.**
+- Copy Outsource's `schema.sql`, `rules.mjs`, `store.mjs`, `billing.mjs`, `mail.mjs` and `live.mjs`, then change them to the tables, ops, plan and emails of PRODUCTION.md. The changes include:
+  - sites and stages;
+  - questionnaires with the CDA and deadline;
+  - extend, close and reopen;
+  - `cda.final` and `cda.undo` for people only;
+  - the checklist and site files;
+  - copying sites with carried CDAs;
+  - the selection;
+  - logs with filters and pages of 10;
+  - one paid plan;
+  - every email path checked for the example and the plan;
+  - the scheduler: reminders at 7 and 1 days, CDA reminders, the deadline notice, the weekly summary, rescheduling.
+- `example.mjs`: the prototype's project p1 with relative dates. It keeps CHU Val-de-Saône submitted and unrated, and Ospedale San Lorenzo's CDA Returned.
+- `directory.mjs`: the Intel search client. It handles the job table, the 90 s wait, the busy answer and coverage, and strips contact emails (D1). It takes an injected `fetch` so tests use a stub.
+
+**Check.** `tests/server.test.mjs` runs on `hostDb(new PGlite())`. It follows Outsource's 16 tests, adapted, and adds:
+- **CDA:**
+  - each hold preset;
+  - Downloaded and Returned set by the records;
+  - Final and Undo by a person;
+  - Final refused for the `Claude` and `ChatGPT` sources and allowed for `Claude workspace`;
+  - the email when parts were waiting, and the deadline extension offered with it;
+  - a carried CDA starting as Final.
+- **Deadlines:**
+  - reminders queued at 7 and 1 days;
+  - extend for everyone or for one site, reminders rescheduled;
+  - a site's later deadline kept;
+  - close: links refused, stage No response, mail dropped;
+  - reopen;
+  - a late submit flagged;
+  - `teamDeadline` queued the day after and dropped when extended;
+  - resend keeps the deadline or gives two weeks.
+- **Stages:** a decision stored and cleared; a notice opt-in.
+- **Example project:** every path that emails is refused, including notices, CDA Final with email, extend and close with email. The example workspace has zero mail rows.
+- **Logs:** each filter, pages of 10, `total`.
+- **Plans:** Free gets 402 on each send and on team invites; Premium allows them; a lapsed plan removes members.
+- **Directory:** a stubbed Intel answer is ranked, paged and stripped of emails; a timeout gives `running`; 429 gives busy.
+
+### 3. Site page server
+
+**Do.** Copy `respond.mjs` and change it as in [PRODUCTION.md](PRODUCTION.md#site-operations-post-apifeasibilityrespond):
+- `open` strips held parts on the server;
+- `cda.download` and `cda.upload`;
+- `colleague.add`;
+- late and closed handling;
+- row comments and added budget lines in `save`;
+- tokens stored as digests.
+
+**Check.** `tests/respond.test.mjs`:
+- a stranger gets 403; a colleague gets in;
+- the JSON from `open` does not contain the held overview, documents or questions, and contains them once Final;
+- save and submit are refused while the questions wait;
+- download and upload set the statuses and notify;
+- a closed questionnaire gives 410;
+- a late submit;
+- a resend invalidates the old link.
+
+### 4. Web app
+
+**Do.**
+- `client.js`: copied, using `/api/feasibility` and `toProject()` for the prototype's model shape.
+- `app.js`: the prototype's six files joined, with every stub turned into `act()` + op + reload, and the changes listed in [PRODUCTION.md](PRODUCTION.md#the-web-client):
+  - `askFirst` everywhere;
+  - the owner picker;
+  - the iframe account pages on the website;
+  - `assistants()`, `assistantButton()` and `handoff()`;
+  - Server-Sent Events;
+  - the site page from `open`;
+  - "Preview as site";
+  - the archive dialog;
+  - the example label.
+- `build.mjs`: copied. It produces `dist/feasibility.html` (it throws on any inline script), `feasibility.js`, `feasibility-claude.html` and `feasibility-chatgpt.html`, and the emails.
+- `dev-server.mjs`: copied, with `/dev/plan` and `/dev/mail`.
+
+**Check.** `tests/web.test.mjs` runs in Playwright on the dev server. It covers:
+1. **The whole flow:**
+   - example project first, then deleted;
+   - a project created with sites copied from another;
+   - a draft questionnaire with all three new question types and a CDA set to "Questions wait";
+   - the Free gate, then the plan set to Premium, then the send;
+   - the reminder disclosure;
+   - a site signs in by its link and sees locked cards;
+   - it downloads and uploads the CDA;
+   - the sponsor marks it Final;
+   - the site answers, comments on a row, adds a budget line and adds a colleague;
+   - it submits late after the deadline passes;
+   - the sponsor answers a question, sends a follow-up, rates, sets stages with a comment, records the selection and sends a Backup notice.
+2. A change made through the API appears in an open tab within 4 s.
+3. Archive with open questionnaires, the read-only state, restore.
+4. Extend, close and reopen from the questionnaire page.
+5. Logs filters and pages.
+
+At 1440, 1100 and 390 px:
+- no console errors;
+- no page overflow;
+- no native dialogs.
+
+Screenshots of the main screens go to the scratchpad, not the repository.
+
+### 5. Intel package
+
+**Do.**
+- Copy `integration/intel-app/`:
+  - `adapter.ts`, with `portable()` and `FEASIBILITY_CONTEXT_KEY` derived when unset (PRODUCTION.md);
+  - `worker.mjs`, with the schema under the lock, the JSON serializers and the scheduler loop;
+  - the routes for the page, the three APIs, the MCP endpoints, `.well-known`, the OAuth shims and the info pages;
+  - `types/`.
+- Write `integration/intel-app/INTEL-EDITS.md`: every edit outside new files, as a checklist (step 6).
+- Copy `scripts/stage-app.mjs`. Prefer new files over `host.patch`. Edits to existing Intel files are applied by the script with exact search-and-replace, each checked and idempotent, because Outsource's and CTIS's patches stopped applying once Intel moved on.
+
+**Check.** The staging script runs twice against a scratch copy of Intel `origin/main` with the same result. It writes `SOURCE.md` with the full 40-character SHA.
+
+### 6. Stage into Intel
+
+**Do.**
+- Branch from Intel `origin/main` and run the staging script.
+- Make the edits in INTEL-EDITS.md:
+  - `proxy.ts`: rewrite `/` and `/r/<token>` to `/feasibility-app`, and the five info paths, on the Feasibility host. This replaces the prototype's rewrite (D3).
+  - `app/feasibility-app/route.ts`: serve the production page with `private, no-store`.
+  - `scripts/service-workers.mjs` and `start-render.mjs`: the Feasibility thread, behind the flag.
+  - `app/lib/admin-apps.ts` and the Admin MCP route: Feasibility's accounts and projects, excluding the example, with read-only queries that tolerate a missing schema.
+  - `app/lib/email.ts`: `SignupApp`, `ACCOUNT_HOSTS`, `CONNECTOR_RESOURCES` and `APP_NAMES`. Check that nothing collides with Site Agent's `/feasibilities` path or names.
+  - The Stripe webhook branch on `feasibility_workspace`.
+  - `app/auth/page.tsx`: the Feasibility host's return paths and subtitles. Sponsors log in; sites sign up.
+  - `scripts/workspace-runtime-memory.mjs` and the workflow path trigger.
+- Remove the old prototype assets from `public/feasibility-assets/`.
+
+**Check.**
+- `npx tsc --noEmit` passes.
+- `npx eslint` on the changed files passes.
+- `npx next build` passes. It must not use `createRequire().resolve` in server code.
+- Intel's existing tests pass.
+- With a local Postgres, if one can be started: the worker applies the schema twice without error, and `scripts/workspace-runtime-memory.mjs` shows no new process.
+
+Then open the Intel PR. Its description lists what was staged, the merge order, and the one-time setup.
+
+### 7. MCP server and Claude tools
+
+**Do.** Copy `mcp/tools.mjs` and `mcp/http.mjs`:
+- the four Claude tools and the app-only tool of [ASSISTANTS.md](ASSISTANTS.md#claude-four-tools);
+- `instructionsFor()`;
+- the context gate and the signed panel instance;
+- retries and the error reference;
+- the archive confirmation;
+- verify-after-save for views;
+- the email drawer;
+- the directory and templates reads.
+
+**Check.** `tests/mcp.test.mjs` follows Outsource's 8 tests, adapted, and adds:
+- `cda.final` refused from a tool and allowed from the panel tool;
+- `extend_deadline` and `close_questionnaire` only through the send tool;
+- the directory job's `running` answer;
+- the templates read.
+
+### 8. Claude panel
+
+**Do.**
+- Copy `app/web/panel-host.js` and `claude.js`.
+- Add the panel build.
+- Add the `HOST` branches of [ASSISTANTS.md](ASSISTANTS.md#inside-the-panels).
+
+**Check.** `tests/claude-widget.test.mjs` follows Outsource's:
+- the content-hashed URI, with old ones readable;
+- `preferredDisplayMode` and the `claudemcpcontent.com` domain;
+- no display-mode request;
+- *Open app* only, and its URL;
+- "Ask Claude" carries the panel instance;
+- a chat change appears without reload;
+- the screen read with an open send drawer;
+- billing with no prices;
+- the in-page dialogs;
+- the CDA Final drawer works in the panel.
+
+### 9. Intel wiring for the assistants
+
+**Do.** On the Intel branch:
+- `app/lib/feasibility-resource.ts`;
+- `oauth-config.ts` (`feasibilityResource(chatgpt = false)`, the same polarity as Outsource);
+- `oauth-validation.ts` and `oauth-account-lock.ts`, behind the flag;
+- the consent wording, swapped after the template is filled;
+- the connection checks for each resource;
+- `/api/account/{claude,chatgpt}?product=feasibility`;
+- the MCP and `.well-known` routes;
+- a new `tests/oauth-feasibility-consent.test.mjs`.
+
+**Check.**
+- The consent test passes.
+- `tsc`, `eslint` and `next build` pass again.
+- A local `POST /feasibility/claude` with no token gives 401 with the `resource_metadata` header, and the metadata names `<issuer>/oauth/intel`.
+
+### 10. `mcp.trialagents.com` ingress
+
+**Do.**
+- Copy `outsource_ingress.py` to `feasibility_ingress.py`, with its test.
+- In `intel_mcp`, add `FeasibilityIngress` wrapping the existing chain (`CtisIngress(OutsourceIngress(FeasibilityIngress(app)))`, or the order the file uses then).
+- Open the PR, saying that it is deployed after the Intel PR.
+
+**Check.** The ingress test passes in this repository and in `intel_mcp`'s own suite.
+
+### 11. ChatGPT
+
+**Do.**
+- Copy `mcp/chatgpt-operations.mjs` with the table of [ASSISTANTS.md](ASSISTANTS.md#chatgpt-one-tool-per-operation).
+- Copy the ChatGPT parts of `tools.mjs` and `http.mjs`: the `_meta`, `fileParams`, the attachment download and `resolve()`.
+- Copy `app/web/chatgpt.js`.
+- Copy the OAuth shims into the Intel branch.
+
+**Check.**
+- `tests/mcp.test.mjs` ChatGPT tests: tool order and names, annotations per effect, `fileParams` schemas, the private app tool, the template only on `open_feasibility`, resource metadata, attachment hosts and limits, argument refusals.
+- `tests/chatgpt-widget.test.mjs`: `window.openai` never touched; full screen requested once; layout at 420 and 760 px; no native dialogs; download through the host.
+- `tests/oauth-endpoints.test.mjs` passes.
+
+### 12. Naming
+
+**Do.** Copy `tests/naming.test.mjs`, covering every Feasibility tool, action and email action.
+
+**Check.** It passes for both hosts. The only exceptions allowed are the two library schema strings and records made through the other assistant.
+
+### 13. Plugins, pages and packages
+
+**Do.**
+- Write `plugins/claude/` and `plugins/chatgpt/`, `.claude-plugin/marketplace.json` and the skills with the listing copy of [ASSISTANTS.md](ASSISTANTS.md#listing-copy).
+- Write `docs/CLAUDE-SUBMISSION.md`.
+- Write the public page content in `integration/intel-app/app/feasibility-info/`.
+- Copy `scripts/package-plugins.py` with the Feasibility URLs and checks.
+
+**Check.**
+- `python3 scripts/package-plugins.py` builds both ZIPs.
+- `claude plugin validate plugins/claude` and `claude plugin validate .` pass.
+- The packager refuses a deliberately broken copy: another host's name, 4 prompts, a missing case.
+
+### 14. Release documents and final pass
+
+**Do.**
+- Rewrite `docs/RELEASE.md`:
+  - what is where;
+  - the merge order (Intel, then `intel_mcp`);
+  - the one-time setup:
+    - nothing in DNS, which is already done;
+    - the Stripe product and the portal entry;
+    - `FEASIBILITY_CONTEXT_KEY` if wanted;
+  - the checks after deploy:
+    - `curl` the 401 and the discovery metadata;
+    - sign up;
+    - the example project;
+    - a site link;
+  - the ChatGPT annotation table and "rescan the tools in the submission dashboard after every deploy";
+  - the real-host private test lists for both hosts, from Outsource's;
+  - the submission steps and the reviewer account.
+- Update `README.md` and the SCOPE status line.
+- Run `npm test` and the three builds once more.
+- Update both PR descriptions.
+- Write the final progress entry, with what the user does next.
+
+**Check.** The definition of done above holds.
+
+## Lessons carried over
+
+From Outsource's 57 commits, the Intel commits that staged Outsource and CTIS, and the CTIS and Pipeline rounds. Each lesson is already in the steps above; this list is for review.
+
+**Claude host**
+- [ ] `ui.domain` is `<sha256(server URL)[:32]>.claudemcpcontent.com`, never the app's origin. CTIS lost three releases to this.
+- [ ] The panel address is named by a content hash, and old addresses stay readable. Claude caches a template per address forever.
+- [ ] `preferredDisplayMode: 'fullscreen'` on the resource. The view never requests a display mode.
+- [ ] The whole app is bundled into one document with an empty CSP, and data goes through the app-only tool. Claude does not frame a website.
+- [ ] Four tools; email in its own tool.
+- [ ] The plugin icon is at the plugin root as `./icon.png`.
+- [ ] The submission sheet is written with the package, because the manifest has no place for prompts or cases.
+
+**ChatGPT host**
+- [ ] One tool per operation, built on the shared handlers.
+- [ ] Truthful annotations. A read never writes; add-only really only adds; anything that can email is open world. Rescan after deploy.
+- [ ] The template is on `open_feasibility` only.
+- [ ] The `_meta` set: widget domain, CSP with no Stripe, full screen.
+- [ ] Typed `fileParams`, an allowlisted download, a test.
+- [ ] OAuth URLs in `mcp.json`, with shims that fill a missing `resource`.
+- [ ] Context comes from a server secret, the person and the session, never from the token.
+- [ ] The consent page CSP is untouched, because the shared route already handles the callbacks.
+- [ ] Listing limits: subtitle of 30 characters or fewer, at most 3 prompts, 5 + 3 cases, `commerce: false`, no `.app.json` in the submission ZIP.
+- [ ] No `window.openai`.
+
+**Both hosts**
+- [ ] Each host names only itself, and a test checks it from the first day.
+- [ ] No plans or prices inside assistants, and neutral 402 text.
+- [ ] In-page dialogs only.
+- [ ] Every automatic email is disclosed everywhere.
+- [ ] Error references in logs, with no personal data.
+- [ ] One listing wording that names clinical trials, used everywhere.
+
+**Intel hosting**
+- [ ] No new process. The worker is a thread; caches are dropped when idle.
+- [ ] `portable()` around the shared client, and tests through `host-db`.
+- [ ] The worker's own client sends JSON text as is.
+- [ ] Never add columns to Intel's drizzle schema. Feasibility has its own schema, applied under a lock.
+- [ ] On by default, with a kill switch everywhere.
+- [ ] Full 40-character SHAs in `SOURCE.md`.
+- [ ] `tsc` and `next build` before every PR.
+- [ ] Never edit lines that Pipeline's deploy-time patches touch. Product resources go in their own modules.
+- [ ] Staging edits are idempotent and checked, not a patch file that drifts.
+- [ ] Every place a new OAuth audience must be added, in one commit.
+- [ ] `AUTH_FROM_EMAIL` is the sender; no new sender variable.
+- [ ] Admin counts exclude the example project and automatic set-up.
+
+**Product**
+- [ ] The example project never emails, and every notice path is tested. Outsource missed two.
+- [ ] Drafts are saved before the plan gate shows.
+- [ ] Destructive side effects (archiving open questionnaires) need a second, explicit call.
+- [ ] Site contacts have first and last names.
+- [ ] Plan names and keys are fixed before any Stripe object exists.
+- [ ] The public pages exist before the first package.
+
+## Progress log
+
+The session appends one entry per step: date, step, commits (this repository, Intel, intel_mcp), check results, choices made, anything left open.
+
+*(empty)*

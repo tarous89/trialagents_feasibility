@@ -6,4 +6,10 @@ Site feasibility for clinical and non-interventional studies, with ChatGPT and C
 - [Questionnaire schema](docs/QUESTIONNAIRE_SCHEMA.md) and [emails and notifications](docs/NOTIFICATIONS.md)
 - [Interface prototype](prototype/README.md): a clickable sponsor app and site page, published on feasibility.trialagents.com ([release](docs/RELEASE.md))
 
-The production server, the MCP tools and the Claude and ChatGPT plugins come after the prototype review. `app/shared/emails.js` already holds the email templates the server will use.
+The production build is scoped and planned:
+
+- [Production app](docs/PRODUCTION.md): server, site page, email, billing and hosting inside the Intel web service
+- [Claude and ChatGPT](docs/ASSISTANTS.md): MCP tools, panels, plugins, listing and review cases
+- [Build plan](docs/BUILD_PLAN.md): the steps for one autonomous build session, with the check that ends each step and the lessons carried over from TrialAgents Outsource
+
+`app/shared/emails.js` already holds the email templates the server will use.

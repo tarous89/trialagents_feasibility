@@ -148,7 +148,7 @@ The same sender, layout and outbox as Outsource, from `feasibility@trialagents.c
 
 ## Assistants (Claude and ChatGPT)
 
-As in Outsource: `open_feasibility` and `read_feasibility` read, `edit_feasibility_project` makes every change that emails nobody, and `send_feasibility_email` emails sites, each send approved by the user. `read_feasibility` adds `directory` (Intel rankings) and `templates`. Assistants cannot mark a CDA Final and cannot record a selection without the user asking for it.
+As in Outsource: `open_feasibility` and `read_feasibility` read, `edit_feasibility_project` makes every change that emails nobody, and `send_feasibility_email` emails sites, each send approved by the user. `read_feasibility` adds `directory` (Intel rankings) and `templates`. Assistants cannot mark a CDA Final and cannot record a selection without the user asking for it. The tools, panels and plugins are scoped in [ASSISTANTS.md](ASSISTANTS.md); the production server in [PRODUCTION.md](PRODUCTION.md).
 
 ## Design rules
 
