@@ -29,12 +29,14 @@ const NAMES = {
   Claude: {reads: 'read_feasibility, which answers', screen: 'read_feasibility with what screen', drawer: 'read_feasibility screen',
     directory: 'read_feasibility directory (directory_guide lists the terms it accepts)', templates: 'read_feasibility templates', viewGuide: 'read_feasibility view_guide', readView: 'read_feasibility view',
     edits: 'edit_feasibility_project', saveSite: 'edit_feasibility_project save_site', addContact: 'edit_feasibility_project save_site',
-    createView: 'edit_feasibility_project create_view, or update_view with the view id and version', notice: 'send_feasibility_email selection_notice'},
+    createView: 'edit_feasibility_project create_view, or update_view with the view id and version', notice: 'send_feasibility_email selection_notice',
+    cdaFinal: 'edit_feasibility_project mark_cda_final (undo_cda_final to undo it)', cdaFinalEmail: 'send_feasibility_email mark_cda_final'},
   ChatGPT: {reads: 'the read_feasibility_*, list_feasibility_* and search_feasibility_directory tools, which answer', screen: 'read_feasibility_screen with the workspace', drawer: 'read_feasibility_screen',
     directory: 'search_feasibility_directory (read_feasibility_directory_guide lists the terms it accepts)', templates: 'list_feasibility_templates', viewGuide: 'read_feasibility_view_guide', readView: 'read_feasibility_view',
     edits: 'the edit tools (create_feasibility_project, update_feasibility_project, add_feasibility_site, update_feasibility_site, set_feasibility_site_stage, check_feasibility_qualifications, save_feasibility_questionnaire, rate_feasibility_response, record_feasibility_selection, create_feasibility_view and the others)',
     saveSite: 'add_feasibility_site', addContact: 'update_feasibility_site',
-    createView: 'create_feasibility_view, or update_feasibility_view with the view id and version', notice: 'send_feasibility_email (action selection_notice)'},
+    createView: 'create_feasibility_view, or update_feasibility_view with the view id and version', notice: 'send_feasibility_email (action selection_notice)',
+    cdaFinal: 'mark_feasibility_cda_final (undo_feasibility_cda_final to undo it)', cdaFinalEmail: 'send_feasibility_email (action mark_cda_final)'},
 }
 export const namesFor = assistant => NAMES[assistant] ?? NAMES.Claude
 
@@ -46,10 +48,11 @@ export function instructionsFor(assistant = 'Claude') {
     + (chatgpt ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_feasibility again only to show another place, at most once per answer, after its last change. ' : '')
     + 'When the user refers to what they are looking at, call ' + n.screen + ' and the panel_instance from the latest open_feasibility result. '
     + 'Every change that emails nobody goes through ' + n.edits + ': projects, scope, sites, stages, qualification checks, checklists, notes, draft questionnaires (' + n.templates + ' first, adapted to the scope), draft ratings, the selection, settings and custom views (' + n.viewGuide + ' first). Each write needs a new request_id; reuse it only to retry the same call. '
-    + 'Anything that emails a site or changes what a site can open goes through send_feasibility_email: sending a questionnaire, reminding, resending, deactivating, answering a site\'s question, a follow-up, extending, closing or reopening a questionnaire, and selection notices. Before calling it, show the user the recipients and the full message text and let them change it; or call open_feasibility with email so they can edit and send it in the panel. '
+    + 'Anything that emails a site or changes what a site can open goes through send_feasibility_email: sending a questionnaire, reminding, resending, deactivating, answering a site\'s question, a follow-up, extending, closing or reopening a questionnaire, selection notices, and a CDA marked final with an email (marked final without one, see below). Before calling it, show the user the recipients and the full message text and let them change it; or call open_feasibility with email so they can edit and send it in the panel. '
     + 'Feasibility also sends these emails by itself, without showing them first: reminders to each site that has not submitted, 7 days and 1 day before its deadline; CDA reminders to sites that have not returned the CDA, after the days set in Settings › App (7 by default; 0 turns them off); a receipt to a site that submits; the team\'s notifications (answers, questions, declines, returned CDAs) and a notice the day after a deadline passes while sites have not answered; and a weekly summary for those who turn it on. Say so when you show a questionnaire before it is sent. '
-    + 'Only a person marks a CDA final or undoes it, in the app; you cannot. When asked, say so and offer to open the site in the workspace. '
+    + 'A CDA becomes final only when someone marks it, never automatically from the records (sent, downloaded and returned are): a person in the app, or you when the user asks. Mark it final with ' + n.cdaFinal + ', which emails nobody; to also email the site that what waited for the CDA is now open, show the user the message first and use ' + n.cdaFinalEmail + '. '
     + 'The example project never emails sites. '
+    + 'The activity log (Settings › Logs) is kept: no tool deletes or edits it; if asked to, say so. '
     + 'Archive a project only when the user asks: it is listed apart and read-only until restored. If it has questionnaires still open for sites, archiving closes them (sites can no longer answer; nobody is emailed): tell the user which, and archive with close_open_questionnaires only once they agree. '
     + 'To build a site list: read the scope; use ' + n.directory + ' (TrialAgents Intel: sites and investigators recorded on EU/EEA clinical-trial applications) for EU/EEA interventional work, and web search and the user\'s own lists otherwise; give the source of each site; add only the sites the user approves, with ' + n.saveSite + ' and their sources. Contacts recorded in the directory are unverified: offer them as such and add one only once the user approves it. Never search elsewhere for people\'s contact details. '
     + (chatgpt ? 'When the user attaches a file for sites (a protocol synopsis, a CDA template, a form), pass the attachment itself as file to save_feasibility_questionnaire; for an answer to a site question or a follow-up, as file to send_feasibility_email. One file per call; never record a file by its name only. ' : '')
@@ -158,6 +161,7 @@ const schemas = {
   edit_feasibility_project: z.strictObject({workspace_context: context, workspace, request_id: requestId,
     action: z.enum(['create_project', 'update_project', 'delete_project', 'archive_project', 'restore_project', 'add_note',
       'save_site', 'remove_site', 'set_stage', 'comment_site', 'log_site', 'check_qualifications', 'update_checklist',
+      'mark_cda_final', 'undo_cda_final',
       'save_questionnaire', 'delete_questionnaire', 'rate', 'record_selection', 'save_settings',
       'create_view', 'update_view', 'save_view_values', 'delete_view']).describe(
       'create_project: name, description, scope, copy_sites_from (another project\'s sites and contacts, without responses; final CDAs carry over). update_project: revision and any of name, description, status, owner, scope. delete_project. '
@@ -165,6 +169,7 @@ const schemas = {
       + 'save_site: details, plus site to update one (new sites start on stage, default Longlist, and are saved with their sources). remove_site (only before it receives a questionnaire). '
       + 'set_stage: site, stage (or null for the automatic stage), note (no email; selection notices go through send_feasibility_email). comment_site: text. log_site: kind, text, date. '
       + 'check_qualifications: fit for the scope\'s facilities and qualifications. update_checklist: items, the team\'s own steps for the site. '
+      + 'mark_cda_final: site, note, extend_to; only when the user asks (a CDA never becomes final by itself), without emailing the site (to email it, send_feasibility_email mark_cda_final). undo_cda_final: site. '
       + 'save_questionnaire: a draft questionnaire with its CDA settings and deadline (questionnaire and revision to revise one; files are attached in the panel). delete_questionnaire: an unsent draft. '
       + 'rate: a submitted response, by assessment criterion or overall. record_selection: rationale, approver (emails nobody). save_settings (workspace owner): org_name, settings. '
       + 'create_view, update_view: a custom view in Assessment › Custom views (read_feasibility view_guide first; update_view needs view and version): title, summary, view_kind, renderer, query, presentation; the save is verified. save_view_values: an interactive view\'s control values (view, version, values). delete_view: view.'),
@@ -178,7 +183,8 @@ const schemas = {
     text: s.max(4000).optional(),
     site: uuid.optional().describe('The site ID.'), details: siteDetails.optional(),
     stage: z.enum(STAGES).nullable().optional().describe('save_site: Longlist or Shortlist for a new site. set_stage: Longlist or Shortlist before sending, a decision, or null for the automatic stage.'),
-    note: s.max(2000).optional().describe('set_stage: a comment kept with the stage and in the site log.'),
+    note: s.max(2000).optional().describe('set_stage: a comment kept with the stage and in the site log. mark_cda_final: a note kept with the final CDA (up to 1000 characters).'),
+    extend_to: date.optional().describe('mark_cda_final: a later deadline for that site, when it has not answered (YYYY-MM-DD).'),
     kind: z.enum(['Meeting', 'Scheduled', 'Received', 'Call', 'Note']).optional(), date: date.optional().describe('log_site: YYYY-MM-DD.'),
     fit: z.record(key, z.strictObject({result: z.enum(['Meets', 'Partly meets', 'Does not meet', 'Unknown']), note: s.max(1000).optional().describe('The evidence and its source.')})).optional()
       .describe('check_qualifications: by facility or qualification ID. Leave what you cannot verify as Unknown.'),
@@ -197,18 +203,21 @@ const schemas = {
     presentation: s.max(V.MAX_PRESENTATION).optional().describe('static, interactive: the HTML/SVG.'),
     values: z.record(key, z.union([s, z.number(), z.boolean()])).optional().describe('save_view_values: by control id.')}),
   send_feasibility_email: z.strictObject({workspace_context: context, workspace, project, request_id: requestId,
-    action: z.enum(['send_questionnaire', 'remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'extend_deadline', 'close_questionnaire', 'reopen_questionnaire', 'selection_notice']).describe(
+    action: z.enum(['send_questionnaire', 'remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'extend_deadline', 'close_questionnaire', 'reopen_questionnaire', 'selection_notice', 'mark_cda_final']).describe(
       'send_questionnaire: questionnaire, sites (each with contacts, default all), message, deadline (default the draft\'s). remind: a site that has not answered (a CDA reminder while its CDA is not final). resend: a declined or deactivated questionnaire, with a new link. deactivate: close one site\'s questionnaire early. '
       + 'answer_question: site, question, text. send_followup: a question to a site that has submitted. '
       + 'extend_deadline: questionnaire, deadline, optionally site (that site only). close_questionnaire: sites without an answer can no longer open it. reopen_questionnaire: questionnaire, deadline. These three take email (default true; false changes the dates without telling the sites). '
-      + 'selection_notice: site, the Selected, Backup or Not selected notice (stage sets the site\'s stage first).'),
+      + 'selection_notice: site, the Selected, Backup or Not selected notice (stage sets the site\'s stage first). '
+      + 'mark_cda_final: site, message, optionally note and extend_to; marks the site\'s CDA final when the user asks and emails the site that what waited for it is open (only when something waited and the site has not answered).'),
     questionnaire: uuid.optional().describe('send_questionnaire, extend_deadline, close_questionnaire, reopen_questionnaire: the questionnaire ID.'),
     sites: z.array(z.strictObject({site: uuid, contacts: z.array(key).optional().describe('Contact IDs; default every contact.')})).min(1).max(100).optional().describe('send_questionnaire.'),
-    site: uuid.optional().describe('remind, resend, deactivate, answer_question, send_followup, selection_notice; extend_deadline for one site.'),
+    site: uuid.optional().describe('remind, resend, deactivate, answer_question, send_followup, selection_notice, mark_cda_final; extend_deadline for one site.'),
     question: uuid.optional().describe('answer_question: the question ID from read_feasibility.'),
     deadline: date.optional().describe('send_questionnaire, extend_deadline, reopen_questionnaire: YYYY-MM-DD.'),
     email: z.boolean().optional().describe('extend_deadline, close_questionnaire, reopen_questionnaire: default true.'),
     stage: z.enum(NOTICES).optional().describe('selection_notice: set the site to this stage and send its notice.'),
+    note: s.max(1000).optional().describe('mark_cda_final: a note kept with the final CDA, not emailed.'),
+    extend_to: date.optional().describe('mark_cda_final: a later deadline for that site (YYYY-MM-DD).'),
     carry_cda: z.boolean().optional().describe('send_questionnaire: false to ask sites again for a CDA they made final in another project (default: it carries over as Final).'),
     message: s.max(10000).optional().describe('The text you showed the user, above the fixed parts the app adds (the site\'s link, the questionnaire summary, the deadline, the sign-off).'),
     text: s.max(10000).optional().describe('answer_question, send_followup.')}),
@@ -218,8 +227,8 @@ const titles = {open_feasibility: 'Open Feasibility', read_feasibility: 'Read Fe
 const descriptions = {
   open_feasibility: 'Show the Feasibility workspace beside the chat, at a project, screen, site, questionnaire, response or custom view; with read, also return those records; with email, open the send drawer with your draft for the user to edit and send (nothing is sent). Returns workspace_context for later calls and panel_instance for read_feasibility screen.',
   read_feasibility: 'Every read, answered in text without showing the panel again: projects, a project, a site, all responses, the activity log, what the user is looking at in the panel, ranked sites and investigators from the TrialAgents Intel site directory, the questionnaire templates, and custom views (list, one view, and the guide to create or revise one).',
-  edit_feasibility_project: 'Every change that emails no site: create, update, archive or delete a project and its scope; add, update, comment on, log or remove sites; set stages; record qualification checks and checklists; add notes; draft or delete questionnaires with their CDA settings and deadline; draft ratings; record the selection; workspace settings; create, revise, save values of or delete custom views (checked: no scripts, frames, forms, event handlers or external resources; up to 200 KB). Changing a project owner emails the new owner.',
-  send_feasibility_email: 'Email sites, or change what a site can open: send a questionnaire, remind, resend, deactivate, answer a site\'s question, send a follow-up, extend, close or reopen a questionnaire, and send Selected, Backup or Not selected notices. Show the user the recipients and the full message before calling. A sent questionnaire also gets automatic reminders 7 days and 1 day before each site\'s deadline, and CDA reminders as set in Settings › App. Sending must be included in the workspace’s plan; the example project never emails.',
+  edit_feasibility_project: 'Every change that emails no site: create, update, archive or delete a project and its scope; add, update, comment on, log or remove sites; set stages; record qualification checks and checklists; mark a site\'s CDA final or undo it, when the user asks, without emailing the site; add notes; draft or delete questionnaires with their CDA settings and deadline; draft ratings; record the selection; workspace settings; create, revise, save values of or delete custom views (checked: no scripts, frames, forms, event handlers or external resources; up to 200 KB). Changing a project owner emails the new owner.',
+  send_feasibility_email: 'Email sites, or change what a site can open: send a questionnaire, remind, resend, deactivate, answer a site\'s question, send a follow-up, extend, close or reopen a questionnaire, send Selected, Backup or Not selected notices, and mark a CDA final with an email to the site. Show the user the recipients and the full message before calling. A sent questionnaire also gets automatic reminders 7 days and 1 day before each site\'s deadline, and CDA reminders as set in Settings › App. Sending must be included in the workspace’s plan; the example project never emails.',
 }
 // Results that show the panel, opened where the result points.
 export const showsPanel = new Set(['open_feasibility'])
@@ -504,6 +513,13 @@ const handlers = {
         const v = siteOf(await readProject(run, w, a.project), a.site)
         return {data: {workspace: w, site: a.site, fit: v.fit, qualified: Boolean(v.qualified)}, show: at('sites', a.site)}
       }
+      case 'mark_cda_final': {
+        // Only when the user asks; the site is not emailed (send_feasibility_email mark_cda_final does that).
+        needs(a, ['site'], 'mark_cda_final')
+        const r = await write('cda.final', omit({project: a.project, site: a.site, note: a.note, email: false, extendTo: a.extend_to}))
+        return {data: {workspace: w, site: a.site, cda: r.status, deadline: r.deadline, emailed: false}, show: at('sites', a.site)}
+      }
+      case 'undo_cda_final': needs(a, ['site'], 'undo_cda_final'); return {data: {workspace: w, site: a.site, cda: (await write('cda.undo', {project: a.project, site: a.site})).status}, show: at('sites', a.site)}
       case 'update_checklist': needs(a, ['site', 'items'], 'update_checklist'); await write('site.checklist', {project: a.project, site: a.site, items: a.items.map(x => omit({...x, date: x.date ?? undefined}))}); return {data: {workspace: w, site: a.site, items: a.items.length}, show: at('sites', a.site)}
       case 'save_questionnaire': {
         needs(a, ['questionnaire_body'], 'save_questionnaire')
@@ -544,7 +560,7 @@ const handlers = {
     const n = namesFor(assistant)
     const w = await workspaceOf(a, run), base = {workspace: w, requestId: a.request_id}
     const send = (op, input) => run({...base, op, input: {project: a.project, ...input}})
-    const bySite = ['remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'selection_notice']
+    const bySite = ['remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'selection_notice', 'mark_cda_final']
     if (bySite.includes(a.action)) needs(a, ['site'], a.action); else needs(a, ['questionnaire'], a.action)
     if (files.length && !['answer_question', 'send_followup'].includes(a.action)) fail(fileOnlyWith)
     const email = a.email !== false
@@ -573,6 +589,10 @@ const handlers = {
         return {data: {workspace: w, done: a.action, questionnaire: a.questionnaire, site: a.site, ...r}}
       }
       case 'close_questionnaire': return {data: {workspace: w, done: a.action, questionnaire: a.questionnaire, emailed: email, ...await send('questionnaire.close', {questionnaire: a.questionnaire, email, message: a.message ?? ''})}}
+      case 'mark_cda_final': {
+        const r = await send('cda.final', omit({site: a.site, note: a.note, email: true, message: a.message ?? '', extendTo: a.extend_to}))
+        return {data: {workspace: w, sent: a.action, site: a.site, cda: r.status, deadline: r.deadline}}
+      }
       case 'selection_notice': {
         // With stage, the site moves to that decision and gets its notice in one step; otherwise the notice of its stage.
         if (a.stage) await send('site.stage', {site: a.site, stage: a.stage, notice: {message: a.message ?? ''}})

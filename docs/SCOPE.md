@@ -66,7 +66,7 @@ A CDA is a document attached to a questionnaire. It is optional and can be added
 | Sent | Automatically, when the questionnaire goes to the site |
 | Downloaded | Automatically, when a site contact downloads the CDA |
 | Returned | Automatically, when the site uploads a signed copy, or when the user uploads one they received another way |
-| **Final** | **Only a person on the sponsor's team**, at any time, with or without a document. Undo returns it to the status the records show |
+| **Final** | **Only when someone marks it, never automatically**: a person on the sponsor's team in the app, or an assistant when the user asks, at any time, with or without a document. Undo returns it to the status the records show |
 
 Assistants can read the status and remind sites, but cannot mark a CDA Final. Every change is in the log, with who and when.
 
@@ -148,7 +148,7 @@ The same sender, layout and outbox as Outsource, from `feasibility@trialagents.c
 
 ## Assistants (Claude and ChatGPT)
 
-As in Outsource: `open_feasibility` and `read_feasibility` read, `edit_feasibility_project` makes every change that emails nobody, and `send_feasibility_email` emails sites, each send approved by the user. `read_feasibility` adds `directory` (Intel rankings) and `templates`. Assistants cannot mark a CDA Final and cannot record a selection without the user asking for it. The tools, panels and plugins are scoped in [ASSISTANTS.md](ASSISTANTS.md); the production server in [PRODUCTION.md](PRODUCTION.md).
+As in Outsource: `open_feasibility` and `read_feasibility` read, `edit_feasibility_project` makes every change that emails nobody, and `send_feasibility_email` emails sites, each send approved by the user. `read_feasibility` adds `directory` (Intel rankings) and `templates`. Assistants mark a CDA final or record a selection only when the user asks for it. The tools, panels and plugins are scoped in [ASSISTANTS.md](ASSISTANTS.md); the production server in [PRODUCTION.md](PRODUCTION.md).
 
 ## Design rules
 

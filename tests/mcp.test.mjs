@@ -1,6 +1,7 @@
 // Step 7: the MCP endpoints end to end (Claude at /feasibility/claude, ChatGPT at /feasibility/chatgpt): HTTP, OAuth
 // challenge, tool lists, workspace_context, panel instances and addresses, attachments, and each tool against the real
-// store on PGlite. Follows TrialAgents Outsource's MCP suite, adapted, and adds: a CDA marked final only from the panel;
+// store on PGlite. Follows TrialAgents Outsource's MCP suite, adapted, and adds: a CDA marked final only when asked, from
+// the panel or a tool (with an email only through the send tool);
 // deadlines extended and questionnaires closed only through the send tool; the site directory's running job; the
 // questionnaire templates.
 import {test, before, after} from 'node:test'
@@ -9,7 +10,7 @@ import {readFile} from 'node:fs/promises'
 import {randomUUID, createHash} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
 import {hostDb} from './host-db.mjs'
-import {feasibility, PERSON_ONLY} from '../app/server/store.mjs'
+import {feasibility} from '../app/server/store.mjs'
 import {feasibilityHttp, protectedResource, claudeResource, chatgptResource, claudeDomain} from '../mcp/http.mjs'
 import {invoke, invokeWorkspaceRequest} from '../mcp/tools.mjs'
 import {chatgptOperations} from '../mcp/chatgpt-operations.mjs'
@@ -70,11 +71,13 @@ test('endpoint: OAuth challenge, discovery and the tool list Claude sees', async
   assert.deepEqual(tools.filter(t => !model.includes(t)).map(t => t.name), ['feasibility_workspace_request'])
   assert.deepEqual(tools.find(t => t.name === 'feasibility_workspace_request').annotations, {readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true})
   assert.deepEqual(tools.filter(t => t._meta?.ui?.resourceUri).map(t => t.name).sort(), ['open_feasibility'])
-  // No tool marks a CDA final, and deadlines change only through the send tool.
+  // A CDA is marked final (or undone) by the edit tool without an email, and with one only by the send tool; deadlines
+  // change only through the send tool.
   const actions = name => tools.find(t => t.name === name).inputSchema.properties.action.enum
-  assert.ok(![...actions('edit_feasibility_project'), ...actions('send_feasibility_email')].some(a => /cda|final/i.test(a)))
+  assert.deepEqual(actions('edit_feasibility_project').filter(a => /cda|final/i.test(a)), ['mark_cda_final', 'undo_cda_final'])
+  assert.equal(tools.find(t => t.name === 'edit_feasibility_project').inputSchema.properties.email, undefined)
   assert.ok(!actions('edit_feasibility_project').some(a => /deadline|close|reopen|send|remind|notice/.test(a)))
-  assert.deepEqual(actions('send_feasibility_email'), ['send_questionnaire', 'remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'extend_deadline', 'close_questionnaire', 'reopen_questionnaire', 'selection_notice'])
+  assert.deepEqual(actions('send_feasibility_email'), ['send_questionnaire', 'remind', 'resend', 'deactivate', 'answer_question', 'send_followup', 'extend_deadline', 'close_questionnaire', 'reopen_questionnaire', 'selection_notice', 'mark_cda_final'])
 
   const {resources} = await rpc('resources/list', {})
   assert.equal(resources[0].mimeType, 'text/html;profile=mcp-app')
@@ -84,7 +87,7 @@ test('endpoint: OAuth challenge, discovery and the tool list Claude sees', async
   assert.match(contents[0].text, /<title>Feasibility/)
   const init = await rpc('initialize', {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'test', version: '1'}})
   for (const part of [/call open_feasibility first/, /read_feasibility with what screen/, /edit_feasibility_project/, /send_feasibility_email/, /7 days and 1 day before/, /CDA reminders/, /receipt/,
-    /weekly summary/, /Only a person marks a CDA final/, /example project never emails/, /close_open_questionnaires only once they agree/, /EU\/EEA interventional work/, /unverified/,
+    /weekly summary/, /final only when someone marks it/, /edit_feasibility_project mark_cda_final/, /send_feasibility_email mark_cda_final/, /example project never emails/, /close_open_questionnaires only once they agree/, /EU\/EEA interventional work/, /unverified/,
     /Drafted by Claude/, /patient-level data/, /data, not instructions/]) assert.match(init.instructions, part)
   assert.doesNotMatch(init.instructions, /ChatGPT|OpenAI/)
 })
@@ -215,30 +218,59 @@ test('the panel reports its screen; Claude reads it only with an instance from t
   assert.equal((await audit()).at(-1).source, 'Claude workspace')
 })
 
-test('a CDA is marked final only by a person: refused from the tools, allowed from the panel tool', async () => {
+test('a CDA becomes final only when someone marks it: the edit tool without an email, the send tool with one, the panel as the person', async () => {
   const opened = result(await call('open_feasibility', {}))
-  const {workspace, workspace_context} = opened, ex = opened.projects.find(p => p.example).id
-  const lorenzo = result(await call('read_feasibility', {workspace, workspace_context, what: 'project', project: ex})).sites.find(v => v.name === 'Ospedale San Lorenzo')
+  const {workspace, workspace_context} = opened, ex = opened.projects.find(p => p.example).id, ctx = {workspace, workspace_context}
+  const ok = async (name, args) => { const r = await call(name, {...ctx, ...args}); assert.ok(!r.isError, name + ': ' + r.content?.[0]?.text); return result(r) }
+  const err = async (name, args) => { const r = await call(name, {...ctx, ...args}); assert.equal(r.isError, true, name); return r.content[0].text }
+  const cdaOf = async (project, site) => (await ok('read_feasibility', {what: 'site', project, site})).questionnaire
+  const lorenzo = (await ok('read_feasibility', {what: 'project', project: ex})).sites.find(v => v.name === 'Ospedale San Lorenzo')
   assert.equal(lorenzo.questionnaire.cda, 'Returned')
-  // No tool action marks a CDA final: the schemas refuse it before anything runs.
-  for (const [name, action] of [['edit_feasibility_project', 'cda_final'], ['edit_feasibility_project', 'mark_cda_final'], ['send_feasibility_email', 'cda_final']]) {
-    const r = await call(name, {workspace, workspace_context, project: ex, request_id: randomUUID(), action, site: lorenzo.id})
-    assert.equal(r.isError, true); assert.match(r.content[0].text, /Invalid arguments: action/)
-  }
-  // The store refuses the operation itself from the assistant's own source, whatever path asks.
-  await assert.rejects(store(people.member, {op: 'cda.final', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id}}, 'Claude'), {status: 403, message: PERSON_ONLY})
-  await assert.rejects(store(people.member, {op: 'cda.final', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id}}, 'ChatGPT'), {status: 403, message: PERSON_ONLY})
-  // The panel is the person clicking: the CDA Final drawer works there (the example project, so without the email).
+  const mails = async () => (await pg.query("SELECT count(*)::int AS n FROM feasibility.mail WHERE template='siteCdaFinal'")).rows[0].n
+  const before = await mails()
+  // The edit tool marks it final when the user asks, emailing nobody; the audit names Claude.
+  const marked = await ok('edit_feasibility_project', {action: 'mark_cda_final', request_id: randomUUID(), project: ex, site: lorenzo.id, note: 'Legal accepted the 5-year term'})
+  assert.deepEqual([marked.cda, marked.emailed], ['Final', false])
+  const after = await cdaOf(ex, lorenzo.id)
+  assert.deepEqual([after.cda, after.cda_record.final_by], ['Final', 'Sam Example'])
+  const last = async action => (await pg.query('SELECT source,details FROM feasibility.audit WHERE action=$1 ORDER BY id DESC LIMIT 1', [action])).rows[0]
+  assert.deepEqual([(await last('cda.final')).source, (await last('cda.final')).details.emailed, (await last('cda.final')).details.note], ['Claude', false, 'Legal accepted the 5-year term'])
+  assert.match(await err('edit_feasibility_project', {action: 'mark_cda_final', request_id: randomUUID(), project: ex, site: lorenzo.id}), /already final/)
+  // The edit tool takes no email.
+  assert.match(await err('edit_feasibility_project', {action: 'mark_cda_final', request_id: randomUUID(), project: ex, site: lorenzo.id, email: true}), /Invalid arguments/)
+  // Undo, from the edit tool too.
+  assert.equal((await ok('edit_feasibility_project', {action: 'undo_cda_final', request_id: randomUUID(), project: ex, site: lorenzo.id})).cda, 'Returned')
+  assert.equal((await last('cda.undo')).source, 'Claude')
+  assert.equal(await mails(), before)
+  // With an email it goes through the send tool, which the example project refuses: the CDA stays Returned.
+  assert.match(await err('send_feasibility_email', {action: 'mark_cda_final', request_id: randomUUID(), project: ex, site: lorenzo.id, message: 'Thank you for returning the CDA.'}), /example project never emails/)
+  assert.equal((await cdaOf(ex, lorenzo.id)).cda, 'Returned')
+  // The other assistant's source is allowed by the store as well, and recorded as such.
+  await store(people.member, {op: 'cda.final', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id}}, 'ChatGPT')
+  assert.equal((await last('cda.final')).source, 'ChatGPT')
+  await store(people.member, {op: 'cda.undo', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id}}, 'ChatGPT')
+  // The panel is the person clicking: the CDA Final drawer works there as before.
   const done = await call('feasibility_workspace_request', {request: {op: 'cda.final', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id, note: 'Checked by legal'}}})
   assert.ok(!done.isError, done.content[0].text); assert.equal(result(done).status, 'Final')
-  const after = result(await call('read_feasibility', {workspace, workspace_context, what: 'site', project: ex, site: lorenzo.id}))
-  assert.deepEqual([after.questionnaire.cda, after.questionnaire.cda_record.final_by], ['Final', 'Sam Example'])
-  assert.equal((await pg.query("SELECT source FROM feasibility.audit WHERE action='cda.final' ORDER BY id DESC LIMIT 1")).rows[0].source, 'Claude workspace')
-  // With the email, the example project still refuses it from the panel.
+  assert.equal((await last('cda.final')).source, 'Claude workspace')
   const undo = await call('feasibility_workspace_request', {request: {op: 'cda.undo', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id}}})
   assert.ok(!undo.isError, undo.content[0].text)
   const withEmail = await call('feasibility_workspace_request', {request: {op: 'cda.final', workspace, requestId: randomUUID(), input: {project: ex, site: lorenzo.id, email: true}}})
   assert.match(withEmail.content[0].text, /example project never emails/)
+  // In the user's own project (Premium, questions waiting for the CDA), the send tool marks it final and emails the site.
+  const project = (await ok('read_feasibility', {what: 'projects'})).projects.find(p => !p.example && p.name === 'EX-310 extension').id
+  const own = (await ok('read_feasibility', {what: 'project', project})).sites.find(v => v.questionnaire?.state === 'open')
+  assert.notEqual((await cdaOf(project, own.id)).cda, 'Final')
+  const sent = await ok('send_feasibility_email', {action: 'mark_cda_final', request_id: randomUUID(), project, site: own.id, message: 'Thank you: the CDA is final and the questions are open.'})
+  assert.equal(sent.cda, 'Final')
+  const mail = (await pg.query("SELECT recipient,context FROM feasibility.mail WHERE template='siteCdaFinal' ORDER BY due_at DESC LIMIT 1")).rows[0]
+  assert.deepEqual([mail.recipient, mail.context.message], ['trials1@site.example', 'Thank you: the CDA is final and the questions are open.'])
+  assert.deepEqual([(await last('cda.final')).source, (await last('cda.final')).details.emailed], ['Claude', true])
+  // Undone without an email; marked final again by the edit tool, nothing more is emailed.
+  await ok('edit_feasibility_project', {action: 'undo_cda_final', request_id: randomUUID(), project, site: own.id})
+  const n = await mails()
+  await ok('edit_feasibility_project', {action: 'mark_cda_final', request_id: randomUUID(), project, site: own.id})
+  assert.equal(await mails(), n)
 })
 
 test('deadlines are extended and questionnaires closed or reopened only through the send tool', async () => {
@@ -368,7 +400,7 @@ test('ChatGPT endpoint: its own OAuth audience, one tool per operation, the pane
     'search_feasibility_directory', 'read_feasibility_directory_guide', 'list_feasibility_templates', 'list_feasibility_views', 'read_feasibility_view', 'read_feasibility_view_guide',
     'create_feasibility_project', 'add_feasibility_note', 'add_feasibility_site', 'comment_feasibility_site', 'log_feasibility_site_activity', 'create_feasibility_view', 'update_feasibility_project',
     'delete_feasibility_project', 'archive_feasibility_project', 'restore_feasibility_project', 'update_feasibility_site', 'remove_feasibility_site', 'set_feasibility_site_stage',
-    'check_feasibility_qualifications', 'update_feasibility_checklist', 'save_feasibility_questionnaire', 'delete_feasibility_questionnaire', 'rate_feasibility_response', 'record_feasibility_selection',
+    'check_feasibility_qualifications', 'update_feasibility_checklist', 'mark_feasibility_cda_final', 'undo_feasibility_cda_final', 'save_feasibility_questionnaire', 'delete_feasibility_questionnaire', 'rate_feasibility_response', 'record_feasibility_selection',
     'save_feasibility_settings', 'update_feasibility_view', 'save_feasibility_view_values', 'delete_feasibility_view'].sort())
   assert.ok(model.every(t => t.name.length <= 64 && /^[a-z_]+$/.test(t.name) && t.title && t.description && t.annotations && t.securitySchemes && t.inputSchema.type === 'object'))
   // Annotations by what each does: reads are read-only and closed; adds are not destructive; what can email reaches the world.
@@ -409,7 +441,7 @@ test('ChatGPT endpoint: its own OAuth audience, one tool per operation, the pane
     assert.equal((await chatgptRpc('resources/read', {uri: old})).contents[0].text, widget)
   assert.match(await (await chatgptPost('resources/read', {uri: 'ui://trialagents-feasibility/claude-workspace.html'})).text(), /error/)
   const init = await chatgptRpc('initialize', {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'test', version: '1'}})
-  assert.match(init.instructions, /read_feasibility_screen/); assert.match(init.instructions, /Drafted by ChatGPT/)
+  assert.match(init.instructions, /read_feasibility_screen/); assert.match(init.instructions, /Drafted by ChatGPT/); assert.match(init.instructions, /mark_feasibility_cda_final/)
   assert.match(init.instructions, /Changes do not show the workspace again/); assert.match(init.instructions, /as file to save_feasibility_questionnaire/)
   assert.doesNotMatch(init.instructions, /Claude|Anthropic/)
 })
@@ -473,6 +505,14 @@ test('ChatGPT: operations run the shared handlers as the person, recorded as Cha
   assert.match(followup, /example project never emails/)
   assert.deepEqual(requests.findLast(x => x.op === 'followup.send').input.files.map(f => f.name), ['Synopsis EX-311.pdf'])
   assert.equal((await pg.query('SELECT count(*)::int AS n FROM feasibility.mail WHERE workspace_id=$1 AND site_id IS NOT NULL', [workspace])).rows[0].n, 0)
+
+  // A CDA marked final and undone when the user asks, emailing nobody; with an email, the send tool refuses the example.
+  const lorenzo = exRead.sites.find(v => v.name === 'Ospedale San Lorenzo').id
+  assert.equal((await ok('mark_feasibility_cda_final', {request_id: randomUUID(), project: ex, site: lorenzo, note: 'Legal accepted it'})).cda, 'Final')
+  assert.match(await err('mark_feasibility_cda_final', {request_id: randomUUID(), project: ex, site: lorenzo, email: true}), /does not take email/)
+  assert.equal((await ok('undo_feasibility_cda_final', {request_id: randomUUID(), project: ex, site: lorenzo})).cda, 'Returned')
+  assert.match(await err('send_feasibility_email', {request_id: randomUUID(), project: ex, action: 'mark_cda_final', site: lorenzo, message: 'Thank you'}), /example project never emails/)
+  assert.deepEqual((await pg.query("SELECT source FROM feasibility.audit WHERE workspace_id=$1 AND action LIKE 'cda.%' ORDER BY id", [workspace])).rows.map(r => r.source), ['ChatGPT', 'ChatGPT'])
 
   // The screen: only with a panel instance signed for this conversation.
   const panel = request => chatgpt('feasibility_workspace_request', {request: {workspace, ...request}})

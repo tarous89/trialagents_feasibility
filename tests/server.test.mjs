@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {PGlite} from '@electric-sql/pglite'
 import {hostDb} from './host-db.mjs'
-import {feasibility, linkToken, DEV_SECRET, PLAN_TEXT, PERSON_ONLY} from '../app/server/store.mjs'
+import {feasibility, linkToken, DEV_SECRET, PLAN_TEXT} from '../app/server/store.mjs'
 import {respond} from '../app/server/respond.mjs'
 import {deliverMail, resendSender, scheduleWeekly} from '../app/server/mail.mjs'
 import {stripeBilling, PLANS} from '../app/server/billing.mjs'
@@ -132,8 +132,12 @@ test('new workspaces start with the example project; every path that emails is r
   const views = await call('view.save', {view: {title: 'Eligible patients', summary: 'From answers', renderer: 'live', query: {dataset: 'indicators'}}})
   assert.ok(views.id, 'custom views are allowed in the example project on any plan')
   assert.equal((await pg.query('SELECT count(*)::int AS n FROM feasibility.mail WHERE workspace_id=$1', [ws])).rows[0].n, 0)
+  const logged = (await run(newcomer, {op: 'logs', workspace: ws, input: {project: ex}})).total
   await call('project.remove')
   assert.equal((await run(newcomer, {op: 'bootstrap'})).projects.length, 0)
+  // The activity log is kept: deleting the project leaves its entries, and no operation deletes or edits them.
+  assert.equal((await run(newcomer, {op: 'logs', workspace: ws, input: {project: ex}})).total, logged)
+  for (const op of ['logs.delete', 'audit.delete', 'logs.clear', 'audit.update']) await assert.rejects(run(newcomer, {op, workspace: ws, requestId: randomUUID(), input: {project: ex}}), /Unknown operation/)
 })
 
 test('sending: one questionnaire per site, frozen once sent, invitations and reminders at 7 and 1 days, CDA reminder', async () => {
@@ -189,10 +193,18 @@ test('CDA: Downloaded and Returned by the records, Final and Undo by a person; a
   assert.equal((await read()).recipients.find(r => r.site_id === nord).cda_status, 'Returned')
   assert.equal((await outbox("WHERE template='teamCdaReturned'"))[0].recipient, 'alex@example.com')
   assert.equal((await pending('siteCdaReminder')).filter(r => r.recipient.includes('nordstadt')).length, 0)
-  // Assistants never mark a CDA final; the panel (the person clicking) may.
-  for (const src of ['Claude', 'ChatGPT']) await assert.rejects(run(owner, req('cda.final', {project, site: nord}), src), {status: 403, message: PERSON_ONLY})
-  await assert.rejects(run(owner, req('cda.undo', {project, site: nord}), 'Claude'), {status: 403})
+  // Returned is as far as the records go: the CDA becomes final only when someone marks it. An assistant may, when the
+  // user asks, and the audit names it; so may the panel (the person clicking).
+  assert.equal((await read()).recipients.find(r => r.site_id === nord).cda_status, 'Returned')
+  const cdaSource = async () => (await pg.query("SELECT source FROM feasibility.audit WHERE action LIKE 'cda.%' AND source<>'site' ORDER BY id DESC LIMIT 1")).rows[0].source
+  for (const src of ['Claude', 'ChatGPT']) {
+    await run(owner, req('cda.final', {project, site: nord}), src)
+    assert.equal((await read()).recipients.find(r => r.site_id === nord).cda_status, 'Final'); assert.equal(await cdaSource(), src)
+    await run(owner, req('cda.undo', {project, site: nord}), src)
+    assert.equal(await cdaSource(), src)
+  }
   await run(owner, req('cda.final', {project, site: nord, note: 'Checked by legal'}), 'Claude workspace')
+  assert.equal(await cdaSource(), 'Claude workspace')
   let r = (await read()).recipients.find(x => x.site_id === nord)
   assert.equal(r.cda_status, 'Final'); assert.equal(r.cda.final.note, 'Checked by legal')
   await run(owner, req('cda.undo', {project, site: nord}))

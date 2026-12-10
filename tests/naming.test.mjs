@@ -101,6 +101,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
       update_feasibility_site: {project: ex, site: chu, details: {city: 'Lyon'}}, remove_feasibility_site: {project: ex, site: chu},
       set_feasibility_site_stage: {project: ex, site: chu, stage: 'Backup'}, check_feasibility_qualifications: {project: ex, site: chu, fit: {}},
       update_feasibility_checklist: {project: ex, site: chu, items: [{text: 'Budget call', done: false}]},
+      mark_feasibility_cda_final: {project: ex, site: lorenzo, note: 'Legal accepted it'}, undo_feasibility_cda_final: {project: ex, site: lorenzo},
       save_feasibility_questionnaire: {project, questionnaire_body: body, file: {download_url: 'https://files.oaiusercontent.com/x', file_id: 'file-x', file_name: 'Synopsis.txt'}},
       delete_feasibility_questionnaire: {project, questionnaire: randomUUID()}, rate_feasibility_response: {project: ex, site: chu, criterion, rating: 'Strong', comment: 'Clear plan'},
       record_feasibility_selection: {project: ex, rationale: 'Best fit', approver: 'Kim Example'}, save_feasibility_settings: {},
@@ -120,6 +121,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
       remove_site: {project: ex, site: chu}, set_stage: {project: ex, site: chu, stage: 'Backup'}, comment_site: {project: ex, site: chu, text: 'Good'},
       log_site: {project: ex, site: chu, kind: 'Call', text: 'Call', date: '2026-12-01'}, check_qualifications: {project: ex, site: chu, fit: {}},
       update_checklist: {project: ex, site: chu, items: [{text: 'Budget call', done: false}]}, save_questionnaire: {project, questionnaire_body: body},
+      mark_cda_final: {project: ex, site: lorenzo, note: 'Legal accepted it'}, undo_cda_final: {project: ex, site: lorenzo},
       delete_questionnaire: {project, questionnaire: randomUUID()}, rate: {project: ex, site: chu, criterion, rating: 'Strong'}, record_selection: {project: ex, rationale: 'Best fit'},
       save_settings: {}, create_view: {project: ex, ...viewArgs}, update_view: {project: ex, view: randomUUID(), version: 1, title: 'X', renderer: 'live'},
       save_view_values: {project: ex, view, version: 1, values: {}}, delete_view: {project: ex, view: randomUUID()},
@@ -131,7 +133,7 @@ for (const [host, h] of Object.entries(hosts)) test(host + ' panel, tools, instr
   // Every email action (each refused: the example project never emails), and the send drawer.
   const sends = {send_questionnaire: {questionnaire: fq, sites: [{site: amstel}]}, remind: {site: amstel}, resend: {site: amstel}, deactivate: {site: amstel},
     answer_question: {site: amstel, question, text: 'Yes'}, send_followup: {site: chu, text: 'One more question'}, extend_deadline: {questionnaire: fq, deadline: '2099-01-31'},
-    close_questionnaire: {questionnaire: fq}, reopen_questionnaire: {questionnaire: fq, deadline: '2099-01-31'}, selection_notice: {site: chu, stage: 'Backup'}}
+    close_questionnaire: {questionnaire: fq}, reopen_questionnaire: {questionnaire: fq, deadline: '2099-01-31'}, selection_notice: {site: chu, stage: 'Backup'}, mark_cda_final: {site: lorenzo}}
   assert.deepEqual(Object.keys(sends).sort(), [...tools.find(t => t.name === 'send_feasibility_email').inputSchema.properties.action.enum].sort())
   for (const [action, a] of Object.entries(sends)) await call('send_feasibility_email', {...ctx, request_id: randomUUID(), project: ex, action, message: 'Hello', ...a})
   for (const email of [{action: 'remind', site: amstel}, {action: 'send_questionnaire', questionnaire: fq, sites: [amstel]}, {action: 'selection_notice', site: chu, stage: 'Backup'}, {action: 'send_followup', site: chu}])

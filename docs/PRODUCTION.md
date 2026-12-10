@@ -150,7 +150,7 @@ The sources are `web`, `Claude`, `ChatGPT`, `Claude workspace` and `ChatGPT work
 | `questionnaire.close` | editor | Sites without an answer can no longer open it, their drafts are not shared, and they become No response. `email` (default true) sends `siteClosed`. Queued mail is dropped |
 | `questionnaire.reopen` | editor | A closed questionnaire with a new deadline; otherwise as extend |
 | `recipient.remind`, `recipient.deactivate`, `recipient.resend` | editor, Premium, not example | `remind` sends `siteCdaReminder` while the CDA is not final, otherwise `siteReminder`. `resend` keeps the deadline, or gives two weeks when less than one is left. It keeps the CDA status and the draft |
-| `cda.final`, `cda.undo` | editor, a person only | Refused when the source is `Claude` or `ChatGPT`: "Only a person on your team marks a CDA final, in the app." The panel sources (`… workspace`) are the person clicking, so they are allowed. Options: `email` (`siteCdaFinal`, a send op) and `extendTo` (that site's deadline) |
+| `cda.final`, `cda.undo` | editor | Only by an explicit action, never automatically from the records: a person in the app (`web`, `… workspace`), or an assistant (`Claude`, `ChatGPT`) when the user asks; the audit keeps the source. Options: `email` (`siteCdaFinal`, a send op: refused on the example project and on Free, and only when something waited and the site has not answered) and `extendTo` (that site's deadline). The assistants' edit tools never pass `email`; their send tool always does |
 | `cda.upload` | editor | The sponsor uploads a signed copy received another way (`side: 'sponsor'`); the status becomes Returned |
 | `question.answer`, `followup.send` | editor, Premium, not example | One site at a time |
 | `rating.save` | editor | Only for submitted responses. A rating an assistant saves keeps `draft_by` until a person saves it again |
@@ -315,7 +315,7 @@ The built-in Projection view stays a client view. It is never stored and never w
 
 Seeded once per new workspace (`example.mjs`, in `ensureHome`).
 
-**Content.** It is the prototype's project p1, "Full feasibility · EX-310 Phase 2b in IPF":
+**Content.** It is the prototype's project p1 (named "Full feasibility · EX-310 Phase 2b in IPF" there), renamed "PACE Phase 2 trial in IPF"; EX-310 stays the study drug's code in its scope and documents:
 - fictional sites and contacts on `.example` addresses;
 - a questionnaire sent with a CDA ("Questions wait");
 - CDAs in every status;

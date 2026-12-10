@@ -2,8 +2,8 @@
 // writing to the server through client.js (window.FEASIBILITY_CLIENT). Every "Prototype: …" stub became a server
 // operation followed by a reload; the changes are listed in docs/PRODUCTION.md › The web client.
 // Every count, status, indicator, attention item and log line is computed from the server's records, as in the
-// prototype. Assistants may create records (a suggested site, a draft rating) but never write these summaries, and
-// never mark a CDA final: only a person on the sponsor's team does. Nothing is kept in the browser beyond the current
+// prototype. Assistants may create records (a suggested site, a draft rating) but never write these summaries. A CDA
+// becomes final only when someone marks it: a person here, or an assistant when the user asks. Nothing is kept in the browser beyond the current
 // page, except whether the sidebar is hidden.
 (async () => {
 const C = window.FEASIBILITY_CLIENT;
@@ -586,7 +586,7 @@ function cdaSection(p, v) {
   return (x.rec.cda?.carried ? '' : carried) + cdaSteps(x.fq, x.rec) + '<p class="muted" style="font-size:13px;margin:8px 0">' + E(holdText(x.fq)) + '. Downloading and uploading update the status; you decide when it is final.</p>' +
     (c.returned?.file ? fileChips([c.returned.file]) : '') + (c.final?.note ? '<p style="font-size:14px;margin:6px 0">' + i15(I.note) + ' ' + E(c.final.note) + '</p>' : '') +
     '<div class="inline-add cda-actions">' + (st === 'Final' ? '<button type="button" data-cda-undo="' + v.id + '">Undo final</button>' : '<button type="button" class="primary" data-cda-final="' + v.id + '">Mark final</button>') +
-    '<label class="file-btn">' + i15(I.upload) + ' Upload a signed copy<input type="file" hidden data-cda-upload="' + v.id + '"></label></div><small class="muted">Only a person on your team can mark a CDA final; assistants cannot.</small>';
+    '<label class="file-btn">' + i15(I.upload) + ' Upload a signed copy<input type="file" hidden data-cda-upload="' + v.id + '"></label></div><small class="muted">A CDA becomes final only when someone marks it: a person here, or an assistant when asked.</small>';
 }
 function siteDrawer(sid) {
   const p = P(), v = V(p, sid), s = reqStatus(p, sid);
@@ -1128,8 +1128,8 @@ function renderSettings() {
       panel('Questionnaire defaults', '<form class="pad gearform" data-save-settings>' + field('Currency', '<select name="currency"' + dis + '>' + opts(['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY'].map(x => [x, x]), st.currency) + '</select>') + field('Date format', '<select name="dateFormat"' + dis + '>' + opts([['short', '23 Nov'], ['dmy', 'DD/MM/YYYY'], ['mdy', 'MM/DD/YYYY'], ['iso', 'YYYY-MM-DD']], st.dateFormat) + '</select>') +
         field('Default deadline (weeks after you create a questionnaire)', '<input type="number" name="weeks" min="1" max="26" value="' + st.weeks + '"' + dis + '>') + '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Sites without an answer are reminded automatically 1 week and 1 day before the deadline. When it passes, the project owner is notified to close the questionnaire or extend the deadline.</p>' +
         field('Remind sites about an unreturned CDA after (days, 0 turns it off)', '<input type="number" name="cdaRemindDays" min="0" max="30" value="' + st.cdaRemindDays + '"' + dis + '>') + '<button type="submit" class="primary"' + dis + '>Save settings</button></form>') +
-      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Feasibility inside ' + HOST.assistant + ', signed in as ' + E(D.user.email) + '. ' + HOST.assistant + ' works within your role in this workspace; you approve anything sent to sites, and only a person marks a CDA final. Disconnect it in Settings › App on the website.</p><button type="button" data-open-app>Open on feasibility.trialagents.com</button></div>')
-        : ASSISTANTS.map(n => panel(n, '<div class="pad"><p>Use Feasibility inside ' + n + '. With your permission, ' + n + ' can draft a scope from a synopsis, build questionnaires, find sites with TrialAgents Intel or from your own lists, draft ratings for you to review and save custom views. You approve anything sent to sites; only you can mark a CDA final.</p>' + connection(n) + assistantButton(n, 'Open in') + '</div>')).join('')) + '</div>';
+      '<div class="assistant-settings-cards">' + (HOST ? panel(HOST.assistant, '<div class="pad"><p>You are using Feasibility inside ' + HOST.assistant + ', signed in as ' + E(D.user.email) + '. ' + HOST.assistant + ' works within your role in this workspace; you approve anything sent to sites, and a CDA becomes final only when you, or ' + HOST.assistant + ' at your request, mark it. Disconnect it in Settings › App on the website.</p><button type="button" data-open-app>Open on feasibility.trialagents.com</button></div>')
+        : ASSISTANTS.map(n => panel(n, '<div class="pad"><p>Use Feasibility inside ' + n + '. With your permission, ' + n + ' can draft a scope from a synopsis, build questionnaires, find sites with TrialAgents Intel or from your own lists, draft ratings for you to review and save custom views. You approve anything sent to sites; a CDA becomes final only when you, or ' + n + ' at your request, mark it.</p>' + connection(n) + assistantButton(n, 'Open in') + '</div>')).join('')) + '</div>';
   }
   if (tab === 'Team') {
     const owner = D.role === 'owner';
@@ -1353,14 +1353,15 @@ function messageDrawer(kind, qid, sid) {
   drawer(t[0] + ' · ' + E(v.name), (kind === 'deactivate' ? '<p style="font-size:14px">' + E(v.name) + ' will no longer be able to open the questionnaire or the CDA. You can resend it later.</p>' : kind === 'resend' ? '<p style="font-size:14px">The same questionnaire opens again for this site, with a deadline of ' + dayY(resendDeadline(fq, rec)) + '. The CDA status is kept.</p>' : '') +
     toList(v, rec.to) + '<label class="field">Message<textarea rows="9" id="msg-body">' + E(t[1]) + '</textarea></label>' + emailPreviewLink(t[3], ' data-email-site="' + sid + '" data-email-questionnaire="' + qid + '"') + fromLine(), '<button type="button" class="primary" data-send-message="' + kind + '|' + qid + '|' + sid + '">' + t[2] + '</button>');
 }
-// Only a person marks a CDA final, at any time, with or without a document. Undo is on the site panel.
+// A CDA becomes final only when someone marks it (here, or an assistant when the user asks), at any time, with or without a
+// document; never automatically from the records. Undo is on the site panel.
 function cdaFinalDrawer(sid) {
   const p = P(), v = V(p, sid), {fq, rec} = recipientOf(p, sid), c = rec.cda || {}, held = HOLD_PARTS.some(([k]) => fq.cda.hold[k]);
   const first = contact(p, rec.to[0]).name.split(' ')[0];
   drawer('Mark the CDA final · ' + E(v.name), cdaSteps(fq, rec) + (c.returned?.file ? '<h3 class="sub-h">Signed copy</h3>' + fileChips([c.returned.file]) + '<small class="muted">' + (c.returned.side === 'sponsor' ? 'Uploaded by ' : 'Uploaded by the site · ') + E(c.returned.by) + ' · ' + dayY(c.returned.date) + '</small>' : '<div class="banner info"><span>No signed copy has been uploaded. You can still mark the CDA final, for example when a master CDA covers it or the copy came another way.</span></div>') +
     '<label class="field">Note <small class="muted">(optional, kept in the log)</small><input id="cda-note" placeholder="e.g. Covered by the 2025 master CDA"></label>' +
     (held ? '<label class="toggle outcome-opt"><input type="checkbox" data-outcome-email checked> Email ' + E(v.name) + ' that the questionnaire is now fully open</label><div data-outcome-part>' + toList(v, rec.to) + '<label class="field">Message<textarea rows="7" id="msg-body">' + E('Dear ' + first + ',\n\nThank you for returning the CDA. It is now final, and our ' + fq.title + ' is fully open to you' + (fq.cda.hold.questions ? '. The deadline is ' + dayY(expiry(fq, rec)) : '') + '.' + sign()) + '</textarea></label>' + emailPreviewLink('siteCdaFinal', ' data-email-site="' + sid + '"') + fromLine() + '</div>' : '') +
-    '<p class="muted" style="font-size:13px">' + (heldParts(fq) ? 'Marking it final opens ' + E(heldParts(fq)) + ' to the site.' : E(holdText(fq)) + '.') + (fq.cda.hold.questions && daysTo(expiry(fq, rec)) < 14 ? '</p><label class="toggle outcome-opt"><input type="checkbox" data-cda-extend' + (daysTo(expiry(fq, rec)) < 7 ? ' checked' : '') + '> ' + (expiry(fq, rec) < D.today ? 'The deadline passed on ' + day(expiry(fq, rec)) : 'Only ' + plural(Math.max(0, daysTo(expiry(fq, rec))), 'day') + ' left before the deadline') + '. Extend it for ' + E(v.name) + '</label><label class="field extend-date">New deadline for ' + E(v.name) + '<input type="date" id="cda-extend-date" value="' + addDays(D.today, 14) + '" min="' + D.today + '"></label><p class="muted" style="font-size:13px">' : '') + ' Only a person on your team can do this; assistants cannot. You can undo it from the site panel.</p>', '<button type="button" class="primary" data-confirm-cda-final="' + sid + '" data-label="Mark final">Mark final' + (held ? ' and email' : '') + '</button>');
+    '<p class="muted" style="font-size:13px">' + (heldParts(fq) ? 'Marking it final opens ' + E(heldParts(fq)) + ' to the site.' : E(holdText(fq)) + '.') + (fq.cda.hold.questions && daysTo(expiry(fq, rec)) < 14 ? '</p><label class="toggle outcome-opt"><input type="checkbox" data-cda-extend' + (daysTo(expiry(fq, rec)) < 7 ? ' checked' : '') + '> ' + (expiry(fq, rec) < D.today ? 'The deadline passed on ' + day(expiry(fq, rec)) : 'Only ' + plural(Math.max(0, daysTo(expiry(fq, rec))), 'day') + ' left before the deadline') + '. Extend it for ' + E(v.name) + '</label><label class="field extend-date">New deadline for ' + E(v.name) + '<input type="date" id="cda-extend-date" value="' + addDays(D.today, 14) + '" min="' + D.today + '"></label><p class="muted" style="font-size:13px">' : '') + ' It becomes final only when someone marks it: you here, or an assistant when you ask it to. You can undo it from the site panel.</p>', '<button type="button" class="primary" data-confirm-cda-final="' + sid + '" data-label="Mark final">Mark final' + (held ? ' and email' : '') + '</button>');
 }
 // Selected, Backup or Not selected from Sites or the site panel. The email is off until the user ticks it.
 function outcomeDrawer(sid, seg, noticeOnly) {
@@ -1692,7 +1693,7 @@ async function onClick(t, d) {
     const [k, , sid] = d.sendMessage.split('|'), op = {remind: 'recipient.remind', cdaRemind: 'recipient.remind', deactivate: 'recipient.deactivate', resend: 'recipient.resend'}[k];
     return act(t, async () => { await W(op, {site: sid, message: $('#msg-body').value}); closeDrawer(); render(); }, {remind: 'Reminder sent', cdaRemind: 'CDA reminder sent', deactivate: 'Questionnaire deactivated and the site told', resend: 'Questionnaire resent'}[k] + ' to ' + V(p, sid).name);
   }
-  // CDA: only a person marks it final; undo puts it back to what the records show.
+  // CDA: final only when someone marks it; undo puts it back to what the records show.
   if (d.cdaFinal) return cdaFinalDrawer(d.cdaFinal);
   if (d.confirmCdaFinal) {
     const sid = d.confirmCdaFinal, v = V(p, sid), mail = mailOn(), ext = $('[data-cda-extend]')?.checked && $('#cda-extend-date').value;

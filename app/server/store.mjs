@@ -30,7 +30,6 @@ export const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
 const ts = v => v ? new Date(v).toISOString() : null
 export const PLAN_TEXT = 'Sending email to sites is not included in this workspace’s plan.'
 export const EXAMPLE_TEXT = 'The example project never emails sites. Create your own project to send questionnaires.'
-export const PERSON_ONLY = 'Only a person on your team marks a CDA final, in the app.'
 
 // Site links. The token in the emailed link is derived from a server secret and a per-recipient nonce, and only its
 // sha256 digest is stored, so the database alone never holds a working link; the server can still write the link into
@@ -724,11 +723,10 @@ export function feasibility(db, {origin = 'https://feasibility.trialagents.com',
           await schedule(p, s, next, fq)
           await audit(q, w, p.id, user, source, op, s.id, {site: s.body.name, was: state, deadline: expiry(fq, next)}); result = {deadline: expiry(fq, next)}; break
         }
-        // Only a person on the sponsor's team marks a CDA final or undoes it. The panel sources ("… workspace") are the
-        // person clicking, so they may; a tool call (Claude, ChatGPT) may not. email: siteCdaFinal when something waited;
-        // extendTo: that site's deadline.
+        // A CDA becomes final only when someone marks it: a person in the app, or an assistant when the user asks (the
+        // audit keeps the source). Never automatically from the records, which set only Sent, Downloaded and Returned.
+        // email: siteCdaFinal when something waited (a send op: never from the example project); extendTo: that site's deadline.
         case 'cda.final': case 'cda.undo': {
-          check(!ASSISTANTS.includes(source), PERSON_ONLY, 403)
           const p = await project(input.project), s = await site(p, input.site), {r, fq, state} = await recipient(p, s)
           check(fq.cda, fq.body.title + ' has no CDA', 409)
           const c = {...(r.cda || {})}

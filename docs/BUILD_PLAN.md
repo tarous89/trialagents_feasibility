@@ -168,7 +168,7 @@ prototype/   unchanged reference (its build keeps working)
   - sites and stages;
   - questionnaires with the CDA and deadline;
   - extend, close and reopen;
-  - `cda.final` and `cda.undo` for people only;
+  - `cda.final` and `cda.undo`, only by an explicit action (a person, or an assistant when the user asks), never automatically;
   - the checklist and site files;
   - copying sites with carried CDAs;
   - the selection;
@@ -313,7 +313,7 @@ Then open the Intel PR. Its description lists what was staged, the merge order, 
 - the directory and templates reads.
 
 **Check.** `tests/mcp.test.mjs` follows Outsource's 8 tests, adapted, and adds:
-- `cda.final` refused from a tool and allowed from the panel tool;
+- `cda.final` and `cda.undo` from the edit tool without an email, from the send tool with one (refused on the example project), and from the panel tool;
 - `extend_deadline` and `close_questionnaire` only through the send tool;
 - the directory job's `running` answer;
 - the templates read.
