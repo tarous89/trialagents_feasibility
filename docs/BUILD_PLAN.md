@@ -479,4 +479,9 @@ From Outsource's 57 commits, the Intel commits that staged Outsource and CTIS, a
 
 The session appends one entry per step: date, step, commits (this repository, Intel, intel_mcp), check results, choices made, anything left open.
 
-*(empty)*
+### Step 0 · 10 Dec 2026 · done
+
+- `package.json` with Outsource's dependencies and scripts (`test`, `build`, `dev`, `prototype`); Outsource's `package-lock.json` copied with the package renamed, so the same versions install.
+- `.gitignore` adds `test-results/`. `tests/host-db.mjs` and `app/server/params.mjs` copied unchanged.
+- Checks: `npm install` passes; `npm run prototype` rebuilds `prototype/dist/` with no change to the committed files; `node --test` runs an empty suite (0 tests, 0 failures).
+- Choice: none.
