@@ -143,13 +143,19 @@ function fqBar(p, fq) {
   const n = k => fq.recipients.filter(rec => reqStatus(p, rec.siteId).label === k).length;
   return stack([[n('Response received'), 'm'], [n('In progress'), 'v'], [n('Opened'), 'o'], [n('Waiting for CDA'), 'p'], [n('Sent'), 'u'], [n('Past deadline'), 'p'], [n('Site declined'), 'n'], [n('Closed') + n('Deactivated'), 'x']], '');
 }
+// Every figure is a sum of the sites' answers (or the scope's target); anything assumed lives in Custom views.
 function projectionPanel(p) {
   const d = p.scope.design, retro = p.scope.period?.kind === 'lookback';
-  const groups = [['Selected and pre-selected', ['Selected', 'Pre-selected']], ['With backup sites', ['Selected', 'Pre-selected', 'Backup']], ['All responding sites', null]].map(([l, segs]) => [l, projection(p, segs)]);
   if (!submitted(p).length) return '<p class="pad">Appears once sites respond.</p>';
-  return '<div class="pad proj" style="padding-top:0"><p class="muted panel-lead" style="padding:0 0 8px">Target: ' + E(d.target) + ' patients at ' + E(d.sites) + ' sites. From the sites’ own estimates.</p>' +
-    groups.map(([l, x]) => '<div class="proj-row"><span class="proj-label">' + l + '<small>' + plural(x.n, 'site') + '</small></span><span class="proj-val">' + (retro ? '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible in the look-back</span><small>' + Math.round(x.eligible / d.target * 100) + '% of the target</small></span>' + meter(x.eligible / d.target * 100, '#2f8a64')
-      : '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible a year · <strong>' + num(x.rate) + '</strong> a month</span><small>' + (x.months ? 'About ' + plural(x.months, 'month') + ' to randomise ' + d.target : 'No enrolment estimates yet') + '</small></span>' + meter(x.months ? Math.min(100, 12 / x.months * 100) : 0, '#2f8a64')) + '</span></div>').join('') + '</div>';
+  const qs = p.questionnaires.flatMap(allQs), el = qs.find(q => q.type === 'eligibility'), en = qs.find(q => q.metric === 'enrolment_rate');
+  const groups = [['Selected and pre-selected', ['Selected', 'Pre-selected']], ['With backup sites', ['Selected', 'Pre-selected', 'Backup']], ['All responding sites', null]].map(([l, segs]) => [l, projection(p, segs)]).filter(([, x]) => x.n);
+  const part = (k, x) => x[k] < x.n ? ' <small class="muted">(' + x[k] + ' of ' + x.n + ' sites answered)</small>' : '';
+  const scen = p.views.find(v => v.kind === 'Scenario');
+  return '<div class="pad proj" style="padding-top:0"><p class="muted panel-lead" style="padding:0 0 8px">Target: ' + E(d.target) + ' patients at ' + E(d.sites) + ' sites. Sums of the sites’ answers' + (el ? ' to “' + E(el.final_row || el.text) + '”' : '') + (en && !retro ? ' and “' + E(en.text) + '”' : '') + '; nothing is scaled or assumed.</p>' +
+    groups.map(([l, x]) => '<div class="proj-row"><span class="proj-label">' + l + '<small>' + plural(x.n, 'site') + '</small></span><span class="proj-val">' + (retro
+      ? '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible in the look-back' + part('withElig', x) + '</span><small>' + Math.round(x.eligible / d.target * 100) + '% of the target</small></span>' + meter(x.eligible / d.target * 100, '#2f8a64')
+      : '<span class="proj-line"><span><strong>' + num(x.eligible) + '</strong> eligible a year' + part('withElig', x) + ' · <strong>' + num(x.rate) + '</strong> a month' + part('withRate', x) + '</span><small>' + (x.months ? 'About ' + plural(x.months, 'month') + ' to randomise ' + d.target : x.withRate ? 'Months to target once every site gives a rate' : 'No enrolment answers yet') + '</small></span>' + meter(x.rate ? Math.min(100, x.rate * 12 / d.target * 100) : 0, '#2f8a64')) + '</span></div>').join('') +
+    '<p class="muted" style="font-size:13px;margin:4px 0 0">' + (retro ? 'The bar is the share of the target.' : 'The bar is the share of the target randomised in 12 months at the stated rates.') + (scen ? ' Scenarios with the scope’s assumptions, such as consent and screen failure: ' + link(E(scen.title), 'data-open-view="' + scen.id + '"') + '.' : '') + '</p></div>';
 }
 function renderOverview(p) {
   const subs = submitted(p), toAssess = subs.filter(r => needsAssessing(p, r)), oc = openSQ(p), of = openFollow(p), cf = cdaToFinalise(p);

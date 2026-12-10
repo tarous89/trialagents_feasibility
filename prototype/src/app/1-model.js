@@ -63,7 +63,7 @@ const PRESETS = [['In parallel', {overview: false, documents: false, questions: 
 const S = {
   surface: 'sponsor', view: 'overview', projectId: 'p1', returnTo: null, logQ: '',
   qId: null, qTab: 'overview', building: null, draft: null,
-  respId: null, atab: 'Table', atQ: null, atHighlight: null, agroups: {ind: true, req: false, budget: false, assess: false}, viewId: null,
+  respId: null, atab: 'Table', atQ: null, atHighlight: null, agroups: {assess: true}, ahide: [], viewId: null,
   sf: {q: '', segment: '', cda: '', fq: '', response: '', assessment: ''}, af: {segment: '', show: '', verdict: ''}, settingsTab: 'Personal',
   sup: {step: 'signin', tab: 'overview', submitted: false, declined: false, cdaFinal: false},
 };
@@ -210,9 +210,11 @@ function indicators(p, resp) {
 // Projected patients for a group of sites, against the target in the scope.
 function projection(p, segs) {
   const subs = submitted(p).filter(r => !segs || segs.includes(V(p, r.siteId).segment));
-  let eligible = 0, rate = 0, withRate = 0;
-  for (const r of subs) { const i = indicators(p, r); eligible += i.eligible || 0; if (i.enrolment_rate != null) { rate += i.enrolment_rate; withRate++; } }
-  return {n: subs.length, eligible, rate, withRate, months: rate ? Math.ceil(p.scope.design.target / rate) : null};
+  // Only sums of answers: the eligibility question's final row and the enrolment question. Months to the target
+  // are shown only when every site in the group gave an enrolment rate; nothing is scaled or assumed.
+  let eligible = 0, rate = 0, withRate = 0, withElig = 0;
+  for (const r of subs) { const i = indicators(p, r); if (i.eligible != null) { eligible += i.eligible; withElig++; } if (i.enrolment_rate != null) { rate += +i.enrolment_rate; withRate++; } }
+  return {n: subs.length, eligible, withElig, rate, withRate, months: rate && withRate === subs.length ? Math.ceil(p.scope.design.target / rate) : null};
 }
 const fitOf = (v, q) => v.fit?.[q.id]?.[0] || 'Unknown';
 function qualSummary(p, v) {

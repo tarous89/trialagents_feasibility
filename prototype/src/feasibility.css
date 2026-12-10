@@ -735,3 +735,40 @@ td.code{width:38px;white-space:nowrap}
 .asm thead th .row-sub,.asm tbody th,.asm tbody th .row-sub,.asm td{text-transform:none;letter-spacing:0}
 .asm thead th .row-sub{font-size:12px;margin-top:2px}
 .asm tbody th .row-sub{font-size:13px;color:#536478}
+
+/* Revision 9: narrow screens and spacing. */
+/* Side-by-side columns (Overview, Scope, a response) stack before they get cramped. */
+@media(max-width:1180px){.split{grid-template-columns:minmax(0,1fr)}.resp-layout{grid-template-columns:minmax(0,1fr)}.resp-side{position:static;max-height:none;overflow:visible}}
+/* Anything still wider than its panel scrolls sideways instead of being cut off. */
+.panel{overflow-x:auto}
+.site-link,.item-link{overflow-wrap:anywhere}
+/* Stacked cards keep a gap, on every page. */
+:where(.panel,.card,.kpis,.banner)+:where(.panel,.card){margin-top:16px}
+.split>div{min-width:0}
+
+/* Assessment table: site and stage stay in view; editable ratings; removed columns. */
+.asm .c-site{position:sticky;left:0;z-index:2;width:220px;min-width:220px;max-width:220px;background:#fff}
+.asm .c-stage{position:sticky;left:220px;z-index:2;width:176px;min-width:176px;max-width:176px;background:#fff;box-shadow:1px 0 0 #d9e0e7}
+.asm thead .c-site,.asm thead .c-stage{background:#f5f7fa;z-index:3;vertical-align:bottom}
+.asm .c-site{box-shadow:none}
+.asm .c-stage select{width:100%;font-size:13px;padding:6px 8px}
+.asm .mini-btn{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 8px;border:1px solid #c9d3dd;border-radius:6px;background:#fff;font:inherit;font-size:12px;font-weight:500;color:#172638;cursor:pointer}
+.asm .mini-btn:hover{background:#eef4f1;border-color:#9cc3b0}
+.asm td.ecol,.asm th.ecol{min-width:210px}
+.asm td.ecol select{width:100%;margin-bottom:6px}
+.asm .cell-input{width:100%;min-height:0;font-size:13px;padding:6px 8px;margin:0}
+.asm th.shut,.asm td.shut{min-width:120px;background:#fafbfc}
+.asm .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.asm .cell-line{display:block;white-space:nowrap}
+.asm .cell-comment{display:inline-flex;vertical-align:middle;color:#14644e;cursor:help}
+.asm tbody tr:hover td.c-stage,.asm tr.hl td.c-stage{background:#f2f8f4}
+.group-toggle small{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border-radius:9px;background:#e8edf1;color:#3b4b5e;font-size:11px;font-weight:600}
+.group-toggle[aria-expanded="true"] small{background:rgba(255,255,255,.2);color:#fff}
+.col-group{border:1px solid #e1e6ec;border-radius:10px;padding:8px 14px 10px;margin:0 0 12px}
+.col-group legend{padding:0 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#42634b}
+.col-group .toggle{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}
+@media(max-width:700px){.asm .c-site,.asm .c-stage{position:static;box-shadow:none}}
+/* Answer tables wrap their text and stay inside the answer column; numbers stay on one line. */
+.qa .a,.qa .q>span,.vq-input{min-width:0}
+.answer-table td,.answer-table th{white-space:normal}
+.answer-table td.num,.answer-table td.money,.answer-table td.code{white-space:nowrap}

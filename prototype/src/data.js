@@ -214,6 +214,7 @@ window.FEASIBILITY_FIXTURE = {
       views: [
         {id: 'v1', title: 'Projected enrolment by site', summary: 'Eligible patients a year and realistic randomisations a month, from the questionnaire answers.', kind: 'Chart', by: 'Claude', date: '2026-12-05'},
         {id: 'v2', title: 'CDA tracker', summary: 'Every site’s CDA status, with who did what and when.', kind: 'Tracker', by: 'Priya Example', date: '2026-11-25'},
+        {id: 'v4', title: 'Enrolment scenarios', summary: 'Randomisations a year if half of eligible patients agree and screen failure is as each site expects (35% where it gave none), from the scope’s assumptions.', kind: 'Scenario', by: 'Claude', date: '2026-12-09'},
         {id: 'v3', title: 'Facility gaps', summary: 'Required facilities a responding site has only through a partner or not at all.', kind: 'Table', by: 'Claude', date: '2026-12-08'},
       ],
     },

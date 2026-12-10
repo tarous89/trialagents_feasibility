@@ -4,8 +4,11 @@ function render() {
   renderHeader();
   if (S.surface === 'supplier') { $('#rail').innerHTML = ''; $('#app').innerHTML = renderSupplier(); return; }
   renderRail();
-  const p = P();
+  const p = P(), keep = Object.fromEntries($$('[data-keep-scroll]').map(x => [x.dataset.keepScroll, x.scrollLeft]));
   $('#app').innerHTML = {projects: renderProjects, overview: () => renderOverview(p), scope: () => renderScope(p), sites: () => renderSites(p), questionnaires: () => renderQuestionnaires(p), responses: () => S.respId && respOf(p, S.respId) ? renderResponse(p, S.respId) : renderSites(p), assessment: () => renderAssessment(p), settings: renderSettings}[S.view]();
+  // Tables wider than their panel scroll sideways instead of being cut off.
+  $$('#app table').forEach(t => { if (!t.closest('.scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.append(t); } });
+  $$('[data-keep-scroll]').forEach(x => { if (keep[x.dataset.keepScroll]) x.scrollLeft = keep[x.dataset.keepScroll]; });
 }
 function go(patch) { Object.assign(S, patch); render(); $('#app').scrollTop = 0; }
 const draftQ = k => { const [si, qi] = k.split(':').map(Number); return [S.draft.sections[si], qi]; };
@@ -91,6 +94,8 @@ document.addEventListener('click', e => {
   }
   if (d.copyLink != null) { notify('Prototype: a share link would be created. You confirm which site it belongs to when it is used.'); return; }
   if (d.agroup) { S.agroups[d.agroup] = !S.agroups[d.agroup]; return render(); }
+  if (d.acols != null) return columnsDrawer();
+  if (d.acolsAll != null) { S.ahide = []; render(); if ($('#drawer').open) columnsDrawer(); return; }
   if (d.message) { const [k, qid, sid] = d.message.split('|'); return messageDrawer(k, qid, sid); }
   if (d.sendMessage) {
     const [k, qid, sid] = d.sendMessage.split('|'), rec = Q(p, qid).recipients.find(x => x.siteId === sid);
@@ -218,6 +223,7 @@ document.addEventListener('change', e => {
   if (d.siteFile) { const v = V(p, d.siteFile); (v.files = v.files || []).push(...[...t.files].map(fileOf)); notify(plural(t.files.length, 'file') + ' added to ' + v.name); render(); return siteDrawer(d.siteFile); }
   if (d.cdaUpload) { const v = V(p, d.cdaUpload), {rec} = recipientOf(p, d.cdaUpload), f = t.files[0]; if (!f) return; rec.cda = rec.cda || {}; rec.cda.returned = {date: D.today, by: D.user.name, side: 'sponsor', file: fileOf(f)}; notify('Signed copy saved. The CDA shows Returned until you mark it final.'); render(); return siteDrawer(d.cdaUpload); }
   if (d.supCdaUpload != null) { const {rec} = recipientOf(SUP, SUP_SITE), f = t.files[0], who = contact(SUP, V(SUP, SUP_SITE).contacts[0].id); if (!f) return; rec.cda = rec.cda || {}; rec.cda.downloaded = rec.cda.downloaded || D.today; rec.cda.returned = {date: D.today, by: who.name, side: 'site', file: fileOf(f)}; notify('Prototype: signed CDA uploaded. ' + org() + ' sees Returned' + (D.prefs.cda ? ' and ' + D.user.name + ' is emailed' : '') + '.'); return render(); }
+  if (d.acol) { S.ahide = t.checked ? S.ahide.filter(x => x !== d.acol) : [...S.ahide, d.acol]; return render(); }
   if (d.af) { if (d.af === 'questionnaire') S.atQ = t.value; else S.af[d.af] = t.value; return render(); }
   if (d.qAttach) { $('#qf-' + d.qAttach).innerHTML = fileChips([...t.files].map(fileOf)); return; }
   if (d.owner != null) { p.owner = t.value.trim() || p.owner; notify('Owner set to ' + p.owner); return render(); }
@@ -280,5 +286,5 @@ function fromHash() {
 }
 fromHash();
 window.addEventListener('hashchange', () => { fromHash(); render(); });
-window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
+window.feasibility = {S, D, render, planGate, emailPreview, sendDrawer, selectionDrawer, cdaFinalDrawer, columnsDrawer, deadlineDrawer, closeFqDrawer, handoff, newQuestionnaireDrawer, scopeDrawer, siteDrawer, newProjectDrawer, messageDrawer, colleagueDrawer, events};
 render();
