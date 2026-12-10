@@ -111,3 +111,5 @@ dialog.drawer.modal>.grip{display:none}
 /* Feasibility additions: the automatic-email disclosure in send panels, the budget lines a site adds. */
 .mail-auto{font-size:13px;margin:8px 0 0}
 .budget-add .col-edit{margin-top:8px}
+/* The site panel's add-a-comment and log-entry fields are controls, at the controls' 14px like every other field. */
+.inline-add input,.inline-add select{font-size:14px}
