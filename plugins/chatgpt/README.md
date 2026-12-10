@@ -37,6 +37,14 @@ Feasibility checks your workspace role on every request:
 
 ChatGPT asks for your approval before any change, and drafted emails to sites are shown to you before they are sent; automatic emails are not (see above). Ratings ChatGPT saves stay marked *Drafted by ChatGPT* until a person changes them. Only a person on your team marks a CDA final, in the app. Every change made through ChatGPT is recorded as ChatGPT in the activity log.
 
+## People named in results: sources, legal basis and opt-out
+
+Site suggestions from the TrialAgents site directory can name principal investigators and site contacts, with their institution and the business email address recorded on a clinical-trial application. Feasibility also stores the site contacts your team adds, and the colleagues a site adds itself.
+
+- **Where the data comes from:** the directory uses only public trial records in the EU Clinical Trials Information System (CTIS), which the European Medicines Agency publishes under the Clinical Trials Regulation (EU) No 536/2014. TrialAgents does not buy contact lists, scrape other websites or infer missing contact details. Recorded contacts are labelled as unverified and are added to a project only when a member approves them. Contacts a team adds come from that team.
+- **Legal basis:** Atlas Consulting, which operates TrialAgents, holds these professional details on the basis of legitimate interests (Article 6(1)(f) GDPR): helping sponsors and clinical-operations teams find investigators and sites using information the EU already publishes for clinical-trial transparency, and reaching the contacts a team chose for a feasibility questionnaire.
+- **How to opt out:** if you are named in a trial record and want your name or contact details removed from TrialAgents results, email contact@trialagents.com with the subject "Remove my details" and the name and email address shown. You can also object to this processing or ask for access or correction at the same address, or write to Atlas Consulting, Grunewaldstr. 12, 10823 Berlin, Germany. A contact added by a sponsor's team can also ask that team. Removal applies to TrialAgents; it does not change the official CTIS record.
+
 ## Privacy and data
 
 Feasibility stores business records about your site feasibility. Sites answer with aggregate counts; do not enter patient-level data. Your data stays in your TrialAgents workspace and is used only to provide the service. The [privacy policy](https://feasibility.trialagents.com/privacy) lists what Feasibility stores (including site contacts, answers, CDAs, files and emails), who receives it, how long it is kept and your choices. See also the [terms](https://feasibility.trialagents.com/terms).

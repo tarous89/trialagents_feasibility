@@ -19,8 +19,24 @@ if args.browser_app_id is not None:
 args.output.mkdir(parents=True, exist_ok=True)
 
 
-def png(content):
-    assert content.startswith(b"\x89PNG\r\n\x1a\n")
+# Shell-like byte runs a directory's download-and-run scan flags in a file. The Intel Claude plugin was flagged twice for
+# its icon: metadata chunks (C2PA "url" keys read as "curl") and a large noisy PNG whose compressed bytes held "$(" and
+# "sh". Icons are therefore small flat-palette PNGs with image chunks only.
+SHELL_LIKE = (rb"(curl|wget|iwr|irm|iex|powershell|bash)", rb"\|\s*(ba|z|da|k)?sh", rb"\bsh\b", rb"sh\s*-c", rb"\$\(", rb"https?:",
+              rb"/bin/", rb"eval", rb"exec", rb"base64", rb"chmod")
+
+
+def png(content, name="icon"):
+    assert content.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} is not a PNG"
+    chunks, i = set(), 8
+    while i < len(content):
+        size = int.from_bytes(content[i:i + 4], "big")
+        chunks.add(content[i + 4:i + 8])
+        i += 12 + size
+    assert chunks <= {b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND"}, f"{name} has metadata chunks"
+    assert len(content) < 16 * 1024, f"{name} is over 16 KB"
+    for pattern in SHELL_LIKE:
+        assert not re.search(pattern, content, re.I), f"{name} contains a shell-like byte run"
 
 
 for host in ((args.host,) if args.host else ("chatgpt", "claude")):
@@ -30,11 +46,18 @@ for host in ((args.host,) if args.host else ("chatgpt", "claude")):
     other = rb"claude|anthropic" if host == "chatgpt" else rb"chatgpt|openai"
     for path, content in payload.items():
         assert path.endswith(".png") or not re.search(other, content, re.I), f"{path} names the other assistant"
+        assert not path.endswith(".html"), f"{path}: no HTML files in a package"
+    # Results name investigators and recorded contacts: the README states the source, the legal basis and the opt-out
+    # (the Claude directory refused the Intel plugin without them).
+    people = payload["README.md"].decode().split("## People named in results: sources, legal basis and opt-out", 1)
+    assert len(people) == 2, "README.md needs the people-data section"
+    for phrase in ("Clinical Trials Information System (CTIS)", "Article 6(1)(f) GDPR", "contact@trialagents.com", "Remove my details"):
+        assert phrase in people[1].split("\n## ", 1)[0], f"the people-data section must name {phrase}"
     if host == "chatgpt":
         manifest = json.loads(payload["plugin.json"])
         extension = manifest["extensions"]["com.openai"]
         for key in ("composerIcon", "composerIconDark", "logo", "logoDark"):
-            png(payload[extension["interface"][key].removeprefix("./")])
+            png(payload[extension["interface"][key].removeprefix("./")], key)
         assert extension["onboardingSkill"].removeprefix("./") in payload
         review = extension["review"]["test_cases"]
         assert len(review["positive"]) == 5 and len(review["negative"]) == 3, "exactly 5 positive and 3 negative cases"

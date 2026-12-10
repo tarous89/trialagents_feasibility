@@ -13,6 +13,7 @@
   "privacyPolicyUrl": "https://feasibility.trialagents.com/privacy",
   "termsOfServiceUrl": "https://feasibility.trialagents.com/terms",
   "supportUrl": "https://feasibility.trialagents.com/support",
+  "documentationUrl": "https://feasibility.trialagents.com/connectors",
   "repository": "https://github.com/tarous89/trialagents_feasibility",
   "license": "Proprietary",
   "keywords": [
