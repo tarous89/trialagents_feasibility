@@ -413,6 +413,63 @@ if (typeof globalThis !== 'undefined') globalThis.FEASIBILITY_EMAILS = api;
 })();
 
 ;
+// TrialAgents Feasibility stages, shared by the prototype, the web app, the server (logs, tool results) and custom
+// views (app/shared/views.js), so every place shows the same stage for a site.
+//
+// One Stage per site (docs/SCOPE.md › Stages):
+//   before sending   Longlist, Shortlist                                   set by the team
+//   automatic        FQ sent, CDA pending, FQ received, Declined, No response   follow the records; never stored
+//   decision         Pre-selected, Selected, Backup, On hold, Not selected  set by the team; wins over the records
+// The server stores only the team's choice (site.stage): Longlist, Shortlist, a decision, or null for automatic.
+(() => {
+const STAGE_BEFORE = ['Longlist', 'Shortlist'];
+const STAGE_AUTO = ['FQ sent', 'CDA pending', 'FQ received', 'Declined', 'No response'];
+const STAGE_DECISION = ['Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
+const STAGES = [...STAGE_BEFORE, ...STAGE_AUTO, ...STAGE_DECISION];
+// What the team may store: before sending, a decision, or null (automatic).
+const STORED = [...STAGE_BEFORE, ...STAGE_DECISION];
+// Decisions that offer an optional email to the site (site.stage with notice, selection.notice).
+const NOTICE_STAGES = ['Selected', 'Backup', 'Not selected'];
+const CDA_STEPS = ['Sent', 'Downloaded', 'Returned', 'Final'];
+
+// A site's CDA status: '' without a CDA or before sending; Final only when a person marked it.
+// rec: {downloaded, returned, final} with any truthy value for each step that happened.
+function cdaStatus(hasCda, rec) {
+  if (!hasCda || !rec) return '';
+  return rec.final ? 'Final' : rec.returned ? 'Returned' : rec.downloaded ? 'Downloaded' : 'Sent';
+}
+
+// The stage, from the stored choice and what the records show.
+//   stored     the team's choice (Longlist, Shortlist, a decision) or null
+//   sent       a questionnaire went to the site
+//   submitted, declined, noResponse (deactivated, or closed without an answer)
+//   cda        cdaStatus(): '' when the questionnaire has no CDA
+function stage({stored = null, sent = false, submitted = false, declined = false, noResponse = false, cda = ''} = {}) {
+  if (STAGE_DECISION.includes(stored)) return stored;
+  if (!sent) return STAGE_BEFORE.includes(stored) ? stored : 'Longlist';
+  if (submitted) return 'FQ received';
+  if (declined) return 'Declined';
+  if (noResponse) return 'No response';
+  return cda && cda !== 'Final' ? 'CDA pending' : 'FQ sent';
+}
+
+// The same from the server's project snapshot (project.read in app/server/store.mjs). Submitted wins over a
+// later deactivation, as on the site panel; a closed questionnaire leaves sites without an answer at No response.
+function ofSnapshot(s, site) {
+  const rec = (s.recipients || []).find(r => r.site_id === site.id);
+  if (!rec) return stage({stored: site.stage});
+  const fq = (s.questionnaires || []).find(x => x.id === rec.questionnaire_id) || {};
+  const resp = (s.responses || []).find(r => r.site_id === site.id);
+  return stage({stored: site.stage, sent: true, submitted: Boolean(resp && resp.submitted_at), declined: Boolean(rec.declined_at),
+    noResponse: Boolean(rec.deactivated_at || rec.closed_at || fq.closed), cda: cdaStatus(Boolean(fq.cda), rec.cda || {})});
+}
+
+const api = {STAGE_BEFORE, STAGE_AUTO, STAGE_DECISION, STAGES, STORED, NOTICE_STAGES, CDA_STEPS, cdaStatus, stage, ofSnapshot};
+if (typeof window !== 'undefined') window.FEASIBILITY_STAGES = api;
+if (typeof globalThis !== 'undefined') globalThis.FEASIBILITY_STAGES = api;
+})();
+
+;
 (() => {
 // TrialAgents Feasibility — clickable interface prototype.
 // Built from the TrialAgents Outsource prototype: the same Pipeline shell (#rail, #app, #drawer, header shadow
@@ -464,8 +521,9 @@ const SEG_COLOR = {Longlist: '#a3b1bf', Shortlist: '#6f95c9', 'FQ sent': '#5b7bd
 const A = window.FEASIBILITY_MARKS || {ChatGPT: '', Claude: ''};
 const PAGES = [['overview', 'Overview'], ['scope', 'Scope'], ['sites', 'Sites'], ['questionnaires', 'Questionnaires'], ['assessment', 'Assessment']];
 // Stages. The team sets the stages before sending and the decisions; the ones in between follow the records.
-const STAGE_BEFORE = ['Longlist', 'Shortlist'], STAGE_AUTO = ['FQ sent', 'CDA pending', 'FQ received', 'Declined', 'No response'], STAGE_DECISION = ['Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'];
-const SEGMENTS = [...STAGE_BEFORE, ...STAGE_AUTO, ...STAGE_DECISION];
+// The lists and the rule live in app/shared/stages.js, which the production app and server use too.
+const ST = window.FEASIBILITY_STAGES;
+const {STAGE_BEFORE, STAGE_AUTO, STAGE_DECISION} = ST, SEGMENTS = ST.STAGES;
 const RATINGS = ['Strong', 'Viable', 'Weak', 'Needs clarification'];
 const FIT = ['Meets', 'Partly meets', 'Does not meet', 'Unknown'];
 const TYPE_NAMES = {short_text: 'Short text', long_text: 'Long text', number: 'Number', scale: 'Scale', date: 'Date', single_choice: 'Choose one', multi_choice: 'Choose several', yes_no: 'Yes / No', file: 'File upload', eligibility: 'Patients per criterion', grid: 'Grid', budget: 'Budget'};
@@ -504,11 +562,7 @@ const reqs = p => [...p.scope.facilities, ...p.scope.qualifications];
 
 /* ---------- CDA ---------- */
 // Sent, Downloaded and Returned follow the records; Final is set only by a person on the sponsor's team.
-function cdaStatus(fq, rec) {
-  if (!fq?.cda || !rec) return '';
-  const c = rec.cda || {};
-  return c.final ? 'Final' : c.returned ? 'Returned' : c.downloaded ? 'Downloaded' : 'Sent';
-}
+const cdaStatus = (fq, rec) => ST.cdaStatus(!!fq?.cda, rec && (rec.cda || {}));
 const waits = (fq, rec, part) => !!fq.cda?.hold?.[part] && cdaStatus(fq, rec) !== 'Final';
 const docWaits = (fq, rec, a) => waits(fq, rec, 'documents') && a.cda !== false;
 function holdText(fq) {
@@ -557,13 +611,10 @@ function reqStatus(p, sid) {
 }
 // A decision the team made wins; otherwise the questionnaire's records set the stage once one is sent.
 function stageOf(p, v) {
-  if (STAGE_DECISION.includes(v.segment)) return v.segment;
-  const x = recipientOf(p, v.id); if (!x) return v.segment;
+  const x = recipientOf(p, v.id); if (!x) return ST.stage({stored: v.segment});
   const s = reqStatus(p, v.id);
-  if (s.label === 'Response received') return 'FQ received';
-  if (s.label === 'Site declined') return 'Declined';
-  if (s.label === 'Closed' || s.label === 'Deactivated') return 'No response';
-  return x.fq.cda && cdaStatus(x.fq, x.rec) !== 'Final' ? 'CDA pending' : 'FQ sent';
+  return ST.stage({stored: v.segment, sent: true, submitted: s.label === 'Response received', declined: s.label === 'Site declined',
+    noResponse: s.label === 'Closed' || s.label === 'Deactivated', cda: cdaStatus(x.fq, x.rec)});
 }
 const isOpen = s => ['Sent', 'Opened', 'In progress', 'Waiting for CDA', 'Past deadline'].includes(s.label);
 const crits = p => p.scope.criteria;

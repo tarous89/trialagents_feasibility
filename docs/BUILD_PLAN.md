@@ -485,3 +485,13 @@ The session appends one entry per step: date, step, commits (this repository, In
 - `.gitignore` adds `test-results/`. `tests/host-db.mjs` and `app/server/params.mjs` copied unchanged.
 - Checks: `npm install` passes; `npm run prototype` rebuilds `prototype/dist/` with no change to the committed files; `node --test` runs an empty suite (0 tests, 0 failures).
 - Choice: none.
+
+### Step 1 · 10 Dec 2026 · done
+
+- `app/shared/stages.js`: the stage lists, `cdaStatus()`, `stage()` and `ofSnapshot()` (the server snapshot). The prototype's `1-model.js` now takes its lists and its `stageOf()` rule from it, and `prototype/build.mjs` loads it before the app, so both always agree.
+- `app/shared/questionnaire.js`: validation of questionnaires (every type, metric tags, the CDA and its presets, the limits) and of answers, with the row helpers, `answered()`, `indicators()` and the CDA waits.
+- `app/shared/views.js`: copied from Outsource, with the nine Feasibility datasets (sites, eligibility, grid, budget, indicators, answers, ratings, cda, deadlines).
+- `app/shared/templates.js`: the five assistant templates, each a scope sketch and one questionnaire.
+- Check: `tests/shared.test.mjs`, 7 tests pass: the schema document's JSON examples validate (and their answers); 20 broken variants are refused with readable messages; the presets and limits; the five templates and the prototype's questionnaires validate; the prototype's stage for all 12 fixture sites, from the prototype model and from a server snapshot (`tests/fixture.mjs`); every dataset has rows for project p1.
+- Choices: the `comment` key is reserved in grid rows (the row comment), so a column cannot be called `comment`; `all` is reserved for the eligibility final row.
+
