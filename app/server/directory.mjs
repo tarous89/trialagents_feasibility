@@ -25,7 +25,6 @@ export const COVERAGE = 'TrialAgents Intel: sites and investigators recorded on 
 export const CONTACT_NOTE = 'recorded on a CTIS trial application; not verified as a current contact'
 export const BUSY = 'The site directory is busy; try again in a minute'
 export const SEARCH_PATH = '/internal/site-agent/search'
-const KEEP_MS = 3600000
 
 export function directoryGuide() {
   return {therapeutic_areas: THERAPEUTIC_AREAS, modalities: MODALITIES, countries: COUNTRIES, phases: [1, 2, 3, 4], lists: ['sites', 'investigators'], sizes: [10, 25, 50],

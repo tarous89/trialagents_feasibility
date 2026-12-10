@@ -97,7 +97,7 @@ const T = {
   teamDeadline: {audience: 'team', category: 'deadline', label: 'Deadline passed', when: 'The day after a questionnaire’s deadline, while sites have not answered and it is not closed.', subject: c => 'Deadline passed: ' + c.questionnaire + ' (' + c.answered + ' answered)',
     render: c => ({eyebrow: 'Deadline passed', title: 'Close or extend ' + c.questionnaire, preheader: c.answered + ' answered by the deadline of ' + c.openUntil + '.', body: p('The deadline of the ' + E(c.questionnaire) + ' for <strong>' + E(c.project) + '</strong> was ' + E(c.openUntil) + '. ' + E(c.answered) + ' answered.') +
       (c.outstanding?.length ? facts([['No answer yet', c.outstanding.map(E).join('<br>')]]) : '') + p('Sites can still submit late answers, marked Late, until you close the questionnaire. Extend the deadline to give them more time and new reminders, or close it.') + button('Close or extend', c.link), footer: teamFooter(c)})},
-  teamWeekly: {audience: 'team', category: 'weekly', label: 'Weekly summary', when: 'Mondays, for the projects you own.', subject: c => 'Your week in TrialAgents Feasibility',
+  teamWeekly: {audience: 'team', category: 'weekly', label: 'Weekly summary', when: 'Mondays, for the projects you own.', subject: () => 'Your week in TrialAgents Feasibility',
     render: c => ({eyebrow: 'Weekly summary', title: 'What needs you this week', preheader: c.items.length + ' items', body: c.items.map(([proj, rows]) => '<p style="margin:0 0 6px;color:#102018;font-size:16px;font-weight:700">' + E(proj) + '</p>' + facts(rows.map(([k, v]) => [k, E(v)]))).join('') + button('Open TrialAgents Feasibility', c.link), footer: teamFooter(c)})},
 };
 // Text version of any email, for the text/plain part.
