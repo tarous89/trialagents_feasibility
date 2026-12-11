@@ -113,7 +113,7 @@ const questionnaireBody = z.object({
   instructions: s.optional(),
   cda: z.object({preset: z.enum(['In parallel', 'Documents wait', 'Questions wait', 'Everything waits']).optional(),
     hold: z.object({overview: z.boolean().optional(), documents: z.boolean().optional(), questions: z.boolean().optional()}).optional()}).nullable().optional()
-    .describe('A CDA and what waits until a person marks it final: a preset, or hold. null removes the CDA; omitted keeps the draft\'s. The CDA document is attached in the panel.'),
+    .describe('A CDA and what waits until it is marked final: a preset, or hold. null removes the CDA; omitted keeps the draft\'s. The CDA document is attached in the panel.'),
   sections: z.array(z.object({id: key, name: s, questions: z.array(question)})).max(30),
 }).describe('Follows the questionnaire schema (read_feasibility templates for full examples): questions have id, type, text, required (default true), help, an optional metric (enrolment_rate, screen_failure, startup_weeks); number: min, max, unit, step; scale; date; single_choice and multi_choice: options; file; '
   + 'eligibility: mode (funnel or per_criterion), criteria (scope eligibility ids), lead_rows, final_row; grid: rows_from (facilities, qualifications or variables) or rows, columns (id, text, type: choice with options, yes_no, number, percent, text); budget: lines (id, text, basis: one_off, per_patient, per_visit, per_procedure, per_month, other), currency, site_lines. Ids are short keys, unique within the questionnaire.')

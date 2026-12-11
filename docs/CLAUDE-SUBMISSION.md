@@ -28,6 +28,30 @@ Submit only after the Intel and MCP pull requests are deployed and the real-host
 
 **Pricing.** Projects, scope, site lists and draft questionnaires are free. Sending email to sites, and inviting team members, needs the Premium plan, bought on feasibility.trialagents.com. Claude shows only the workspace's plan and whether it includes sending; there is no purchase flow in Claude.
 
+## Privacy and data questions
+
+Answers for the directory's privacy and data-handling questions. They match the public privacy policy (https://feasibility.trialagents.com/privacy) and what the service does; do not answer beyond them.
+
+| Question | Answer |
+| --- | --- |
+| Privacy policy | https://feasibility.trialagents.com/privacy (public, no sign-in). Professionals named in clinical-trial records: section 7 of https://intel.trialagents.com/privacy-policy |
+| Who operates the service (controller) | Atlas Consulting, Grunewaldstr. 12, 10823 Berlin, Germany. Privacy contact: contact@trialagents.com |
+| Does the plugin run local code? | No. It contains instructions (a skill) and one remote MCP server, `https://mcp.trialagents.com/feasibility/claude`. |
+| Authentication | OAuth 2.1 with the TrialAgents authorization server (automatic client registration, scope `mcp:tools`). Tokens are bound to this server's resource; the user can disconnect in Claude or in Settings › App on the website. |
+| What user data is collected | Account name, email address and membership role; the projects the user saves (scope, sites and stages, notes, checklists, questionnaires, CDAs, ratings, custom views, the selection); an activity log of who changed what, including changes made through Claude. |
+| Third-party personal data | Business contacts of clinical sites (names, work email addresses, job titles) that the user adds or approves; investigators and site contacts suggested from public EU clinical-trial records (CTIS), labelled unverified and stored only once a member approves them; the name and email of the site person who submits answers. No research on people beyond those records. |
+| Health or other special-category data | Not requested and not intended. Questionnaires collect aggregate counts (for example, patients meeting each criterion), never patient-level records; the plugin and listing tell users to keep identifiable patient data out, and the assistant declines patient lists. |
+| Purpose | Running site feasibility and selection for the user's workspace: storing projects, emailing the sites the user chooses, collecting their answers, and team collaboration. Not used for advertising, profiling or model training. |
+| Legal basis (professional contacts) | Legitimate interests (Article 6(1)(f) GDPR), as stated in the plugin README and the privacy policy. |
+| What Anthropic receives | The tool results returned to the conversation: project records, site names and contacts, and answers the user asks Claude to read. Feasibility receives the inputs Claude sends to its tools. |
+| Sharing with others | Workspace members by role; each site sees only its own questionnaire and answers (never other sites, criteria, ratings or notes). Processors: Render (hosting and database, Frankfurt), Resend (email delivery), Stripe (payments on the website only). No sale of data. |
+| Emails sent on the user's behalf | Every email Claude drafts for sites is shown to the user before it is sent. Without that review, the service sends deadline reminders (7 days and 1 day before), CDA reminders (setting, default 7 days, 0 turns them off), a receipt to a site that submits, and team notifications per member preferences. The example project never emails. |
+| Data location | EU: Render, Frankfurt (database and uploaded files). |
+| Retention | Projects until the user deletes them; deleting a project removes its sites, questionnaires, CDAs, responses, files, ratings and views. The activity log and the record of sent emails stay with the workspace. The assistant's last screen is kept a day; invitations expire after 7 days; provider backups roll over within 7 days. |
+| Deletion and user rights | Users edit or delete projects, sites and contacts in the app; access, correction, erasure, restriction, objection and portability by email to contact@trialagents.com. A person named in trial records opts out by emailing contact@trialagents.com with the subject "Remove my details". |
+| Children | Not directed at children; a professional tool for clinical research teams. |
+| Payments in Claude | None. Claude only states the workspace's plan; purchases happen on feasibility.trialagents.com through Stripe. |
+
 ## Starter prompts
 
 1. Find sites in Germany and Spain for a Phase 2 IPF study.
