@@ -108,7 +108,7 @@ There are few tools so the user grants few permissions. Email is a tool of its o
 
 Changing a project owner emails the new owner, and the description says so. Attaching files to a draft questionnaire, or as a CDA, is done in the panel.
 
-**`send_feasibility_email`**: everything that emails a site or changes what a site can open. `action` is one of:
+**`send_feasibility_email`**: every outbound message to sites, and the questionnaire actions below (which email the site unless `email: false`). Marking a CDA final without an email goes through the edit tool; archiving has its own confirmation. `action` is one of:
 - `send_questionnaire`, `remind`, `resend`, `deactivate`
 - `answer_question`, `send_followup`
 - `extend_deadline`, `close_questionnaire`, `reopen_questionnaire`, each with `email` (default true)
@@ -206,7 +206,7 @@ Each tool has:
 2. Show the workspace first and pass `workspace_context`.
 3. Read the screen when the user refers to what they see.
 4. Every change that emails nobody goes through the edit tool, with a new `request_id`.
-5. Anything that emails a site or changes what it can open goes through the send tool, after showing the recipients and the full text. Or open the send drawer instead.
+5. Every outbound message to sites, and the questionnaire actions that can email them, go through the send tool, after showing the recipients and the full text (or open the send drawer instead). A CDA marked final without an email goes through the edit tool; archiving follows its own confirmation.
 6. **The automatic emails, in full**:
    - reminders 7 days and 1 day before each site's deadline;
    - CDA reminders after the days in Settings › App (7 by default);

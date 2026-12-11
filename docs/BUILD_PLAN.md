@@ -630,3 +630,12 @@ The session appends one entry per step: date, step, commits (this repository, In
 - Billing page and the "Sending needs Premium" drawer use Outsource's and Pipeline's package cards: Free and Premium side by side, Premium featured with a "For teams" badge; status (plan, paid through, members) and Manage billing in the header. Inside the assistants the plan is still only stated.
 - Checks: new server test for setup (created once, found again from a new process, nothing when Stripe is not configured, the portal session uses the configuration); `npm test` 52 pass. Screenshots at 1440 and 390 px, Free and Premium, no overflow, no page errors.
 - Plugins unchanged (no file in `plugins/` changed since the 0.1.0 ZIPs).
+
+### Plugins 0.1.1 after an external review · 11 Dec 2026
+
+- Routing: the skills, the server instructions, the send tool's description and ASSISTANTS.md no longer say that anything which "changes what a site can open" goes through `send_feasibility_email` (that contradicted marking a CDA final without an email, and archiving). Now: the send tool is for every outbound message to sites and the questionnaire actions it lists; a CDA marked final without an email uses `mark_feasibility_cda_final` (ChatGPT) or `edit_feasibility_project` `mark_cda_final` (Claude); archiving follows its own confirmation.
+- Privacy: the project list no longer returns the member roster (ids, names, roles) and the project read no longer returns `owner_id`; `update_project` takes the new owner by email address or full name and resolves it on the server (refused when no single member matches). New MCP assertions cover both.
+- ChatGPT manifest: `websiteURL` and `homepage` are the About page; `tools_triggered` lists tool names only, with the directions moved to `expected_behavior`. Claude manifest `homepage` is the About page.
+- Version 0.1.1 in both manifests and the marketplace; CLAUDE-SUBMISSION and RELEASE updated.
+- Checked unchanged: `send_feasibility_email` annotations (readOnly false, destructive true, openWorld true); inside the assistants the plan gate and Billing state the plan only (no offers, prices or checkout), so `commerce: false` stands.
+- Checks: `npm test` 52 pass; both ZIPs built; `claude plugin validate` passes for the plugin and the marketplace. The server-side half (instructions, descriptions, member fields) goes to Intel in its own PR.

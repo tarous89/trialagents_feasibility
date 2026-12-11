@@ -40,7 +40,7 @@ const edit = (name, action, title, description, required, optional = [], {effect
 const site = {site: 'The site ID.'}
 edit('create_feasibility_project', 'create_project', 'Create a project', 'Create a feasibility project, optionally with its scope and with the sites of another project (without their responses; final CDAs carry over).', ['name'], ['description', 'scope', 'copy_sites_from'], {effect: 'add'})
 edit('update_feasibility_project', 'update_project', 'Update a project', 'Change a project\'s name, description, status, owner or scope. Given fields replace the current ones. Changing the owner emails the new owner.', ['project', 'revision'], ['name', 'description', 'status', 'owner', 'scope'],
-  {world: true, describe: {revision: 'The project revision you read.', owner: 'A member\'s user ID.'}})
+  {world: true, describe: {revision: 'The project revision you read.', owner: 'The new owner: a member of the workspace, by email address or full name.'}})
 edit('delete_feasibility_project', 'delete_project', 'Delete a project', 'Delete a project and everything in it.', ['project'])
 edit('archive_feasibility_project', 'archive_project', 'Archive a project', 'Archive a project when the user asks: it is listed apart and read-only until restored. Questionnaires still open for sites are closed (sites can no longer answer; nobody is emailed), only with close_open_questionnaires once the user agreed.', ['project'], ['close_open_questionnaires'],
   {describe: {close_open_questionnaires: 'true only after the user agreed to close the project\'s open questionnaires.'}})

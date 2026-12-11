@@ -132,6 +132,13 @@ test('the workspace comes first; reads, site search, edits, questionnaires, view
   const project = created.project
   assert.match(await err('edit_feasibility_project', {action: 'update_project', request_id: randomUUID(), project, revision: 5, scope}), /changed/)
   assert.equal((await ok('edit_feasibility_project', {action: 'update_project', request_id: randomUUID(), project, revision: created.revision, scope})).revision, 1)
+  // No member roster or member IDs reach the model: the project list and the project read leave them out, and an owner
+  // change names the member by email (or full name), resolved on the server.
+  const listed = await ok('read_feasibility', {what: 'projects'})
+  assert.equal(listed.members, undefined); assert.ok(!JSON.stringify(listed).includes(people.member.id))
+  assert.equal((await ok('read_feasibility', {what: 'project', project})).project.owner_id, undefined)
+  assert.match(await err('edit_feasibility_project', {action: 'update_project', request_id: randomUUID(), project, revision: 1, owner: 'nobody@example.com'}), /member of this workspace/)
+  assert.equal((await ok('edit_feasibility_project', {action: 'update_project', request_id: randomUUID(), project, revision: 1, owner: people.member.email})).revision, 2)
   const save = {action: 'save_site', request_id: randomUUID(), project, details: {name: 'Directory Site 1', country: 'DE', city: 'Hamburg', sources: ['TrialAgents Intel: 9 respiratory trials in CTIS']}}
   const one = (await ok('edit_feasibility_project', save)).site
   assert.equal((await ok('edit_feasibility_project', save)).site, one) // the same request_id is a safe retry

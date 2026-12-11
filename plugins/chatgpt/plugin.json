@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trialagents-feasibility",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility.",
   "author": {
     "name": "Atlas Consulting",
     "email": "contact@trialagents.com",
     "url": "https://trialagents.com"
   },
-  "homepage": "https://feasibility.trialagents.com",
+  "homepage": "https://feasibility.trialagents.com/about",
   "repository": "https://github.com/tarous89/trialagents_feasibility",
   "keywords": [
     "biotech",
@@ -29,7 +29,7 @@
         "capabilities": [
           "Interactive"
         ],
-        "websiteURL": "https://feasibility.trialagents.com",
+        "websiteURL": "https://feasibility.trialagents.com/about",
         "supportURL": "https://feasibility.trialagents.com/support",
         "privacyPolicyURL": "https://feasibility.trialagents.com/privacy",
         "termsOfServiceURL": "https://feasibility.trialagents.com/terms",
@@ -50,14 +50,14 @@
             {
               "description": "Open the example project PACE Phase 2 trial in IPF, which every new workspace starts with. Nothing is changed.",
               "prompt": "Open my PACE project and show me where each site stands.",
-              "tools_triggered": "open_feasibility (with the project and read project)",
-              "expected_behavior": "Verify: the workspace opens full screen on the project and the reply gives each site's stage, CDA status and response from the project's data (wording varies). Nothing is changed and no email is sent."
+              "tools_triggered": "open_feasibility",
+              "expected_behavior": "Verify: the workspace opens full screen on the project and the reply gives each site's stage, CDA status and response from the project's data (wording varies). Nothing is changed and no email is sent. open_feasibility is called with the project and reads the project."
             },
             {
               "description": "Add two sites the user suggests to the example project's longlist. Neither is in the example project.",
               "prompt": "In my PACE project, add Hôpital Pasteur Nice and Charité Lung Centre to the longlist. I suggested them myself.",
-              "tools_triggered": "open_feasibility, add_feasibility_site (once for each site)",
-              "expected_behavior": "Verify: Sites shows Hôpital Pasteur Nice and Charité Lung Centre on the Longlist, with the user as their source and no contacts. No email is sent."
+              "tools_triggered": "open_feasibility, add_feasibility_site",
+              "expected_behavior": "Verify: Sites shows Hôpital Pasteur Nice and Charité Lung Centre on the Longlist, with the user as their source and no contacts. No email is sent. ChatGPT calls add_feasibility_site once for each site."
             },
             {
               "description": "Create a new questionnaire from the example project's scope, which has eligibility criteria and facilities, without sending it. The example project never emails sites.",
@@ -74,8 +74,8 @@
             {
               "description": "Create a custom view comparing the responding sites in the example project. All three sites that responded give eligible patients, a per-patient budget and weeks to activation.",
               "prompt": "In my PACE project, create a custom view comparing eligible patients, per-patient budget and weeks to activation for the sites that responded.",
-              "tools_triggered": "open_feasibility, read_feasibility_view_guide, create_feasibility_view, open_feasibility (at the view)",
-              "expected_behavior": "Verify: Assessment › Views has a saved live view showing eligible patients, per-patient budget and weeks to activation for the three responding sites (Klinikum Nordstadt, Hospital Universitario Costa Norte and CHU Val-de-Saône), and the workspace shows it; the reply describes it in a line. No email is sent."
+              "tools_triggered": "open_feasibility, read_feasibility_view_guide, create_feasibility_view",
+              "expected_behavior": "Verify: Assessment › Views has a saved live view showing eligible patients, per-patient budget and weeks to activation for the three responding sites (Klinikum Nordstadt, Hospital Universitario Costa Norte and CHU Val-de-Saône), and the workspace shows it; the reply describes it in a line. No email is sent. open_feasibility is called again at the saved view."
             }
           ],
           "negative": [

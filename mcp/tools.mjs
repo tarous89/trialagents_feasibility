@@ -1,7 +1,7 @@
 // Feasibility tools for Claude (docs/ASSISTANTS.md › Claude: four tools). Four tools, so the user grants few permissions:
 // open_feasibility (shows the panel), read_feasibility (every read, as text), edit_feasibility_project (every change that
-// emails nobody, custom views included) and send_feasibility_email (anything that emails a site or changes what a site
-// can open, kept apart so that allowing edits never allows email). Every call runs through the same store as the web app,
+// emails nobody, custom views and a CDA marked final without an email included) and send_feasibility_email (every outbound
+// message to sites and the questionnaire actions that can email them, kept apart so that allowing edits never allows email). Every call runs through the same store as the web app,
 // as the signed-in person, recorded with the assistant as its source, so permissions, plan limits, retries and the audit
 // log are the web app's. Copied from TrialAgents Outsource, with Feasibility's sites, questionnaires, CDAs, deadlines,
 // stages, the site directory and the templates.
@@ -48,7 +48,7 @@ export function instructionsFor(assistant = 'Claude') {
     + (chatgpt ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_feasibility again only to show another place, at most once per answer, after its last change. ' : '')
     + 'When the user refers to what they are looking at, call ' + n.screen + ' and the panel_instance from the latest open_feasibility result. '
     + 'Every change that emails nobody goes through ' + n.edits + ': projects, scope, sites, stages, qualification checks, checklists, notes, draft questionnaires (' + n.templates + ' first, adapted to the scope), draft ratings, the selection, settings and custom views (' + n.viewGuide + ' first). Each write needs a new request_id; reuse it only to retry the same call. '
-    + 'Anything that emails a site or changes what a site can open goes through send_feasibility_email: sending a questionnaire, reminding, resending, deactivating, answering a site\'s question, a follow-up, extending, closing or reopening a questionnaire, selection notices, and a CDA marked final with an email (marked final without one, see below). Before calling it, show the user the recipients and the full message text and let them change it; or call open_feasibility with email so they can edit and send it in the panel. '
+    + 'Use send_feasibility_email for every outbound message to sites and for the questionnaire actions it lists: sending a questionnaire, reminding, resending, deactivating, answering a site\'s question, a follow-up, extending, closing or reopening a questionnaire, selection notices, and a CDA marked final with an email to the site. When the user asks to mark a CDA final without emailing the site, use ' + n.cdaFinal + ' instead. Archiving follows its own confirmation (below). Before calling it, show the user the recipients and the full message text and let them change it; or call open_feasibility with email so they can edit and send it in the panel. '
     + 'Feasibility also sends these emails by itself, without showing them first: reminders to each site that has not submitted, 7 days and 1 day before its deadline; CDA reminders to sites that have not returned the CDA, after the days set in Settings › App (7 by default; 0 turns them off); a receipt to a site that submits; the team\'s notifications (answers, questions, declines, returned CDAs) and a notice the day after a deadline passes while sites have not answered; and a weekly summary for those who turn it on. Say so when you show a questionnaire before it is sent. '
     + 'A CDA becomes final only when someone marks it, never automatically from the records (sent, downloaded and returned are): a person in the app, or you when the user asks. Mark it final with ' + n.cdaFinal + ', which emails nobody; to also email the site that what waited for the CDA is now open, show the user the message first and use ' + n.cdaFinalEmail + '. '
     + 'The example project never emails sites. '
@@ -178,7 +178,7 @@ const schemas = {
     close_open_questionnaires: z.boolean().optional().describe('archive_project: true only after the user agreed to close the project\'s open questionnaires (sites can no longer answer them; nobody is emailed).'),
     revision: num.optional().describe('update_project: the project revision you read. save_questionnaire: the draft\'s revision when revising.'),
     name: s.max(240).optional(), description: s.max(4000).optional(),
-    status: z.enum(['Scoping', 'Collecting', 'Evaluating', 'Sites selected']).optional(), owner: s.optional().describe('update_project: a member\'s user ID.'),
+    status: z.enum(['Scoping', 'Collecting', 'Evaluating', 'Sites selected']).optional(), owner: s.optional().describe('update_project: the new owner, a member of the workspace named by their email address or full name. The new owner is emailed.'),
     scope: scopeSchema.optional(),
     text: s.max(4000).optional(),
     site: uuid.optional().describe('The site ID.'), details: siteDetails.optional(),
@@ -228,7 +228,7 @@ const descriptions = {
   open_feasibility: 'Show the Feasibility workspace beside the chat, at a project, screen, site, questionnaire, response or custom view; with read, also return those records; with email, open the send drawer with your draft for the user to edit and send (nothing is sent). Returns workspace_context for later calls and panel_instance for read_feasibility screen.',
   read_feasibility: 'Every read, answered in text without showing the panel again: projects, a project, a site, all responses, the activity log, what the user is looking at in the panel, ranked sites and investigators from the TrialAgents Intel site directory, the questionnaire templates, and custom views (list, one view, and the guide to create or revise one).',
   edit_feasibility_project: 'Every change that emails no site: create, update, archive or delete a project and its scope; add, update, comment on, log or remove sites; set stages; record qualification checks and checklists; mark a site\'s CDA final or undo it, when the user asks, without emailing the site; add notes; draft or delete questionnaires with their CDA settings and deadline; draft ratings; record the selection; workspace settings; create, revise, save values of or delete custom views (checked: no scripts, frames, forms, event handlers or external resources; up to 200 KB). Changing a project owner emails the new owner.',
-  send_feasibility_email: 'Email sites, or change what a site can open: send a questionnaire, remind, resend, deactivate, answer a site\'s question, send a follow-up, extend, close or reopen a questionnaire, send Selected, Backup or Not selected notices, and mark a CDA final with an email to the site. Show the user the recipients and the full message before calling. A sent questionnaire also gets automatic reminders 7 days and 1 day before each site\'s deadline, and CDA reminders as set in Settings › App. Sending must be included in the workspace’s plan; the example project never emails.',
+  send_feasibility_email: 'Every outbound message to sites, and the questionnaire actions that can email them: send a questionnaire, remind, resend, deactivate, answer a site\'s question, send a follow-up, extend, close or reopen a questionnaire, send Selected, Backup or Not selected notices, and mark a CDA final with an email to the site (to mark it final without emailing the site, use the CDA final action that emails nobody). Show the user the recipients and the full message before calling. A sent questionnaire also gets automatic reminders 7 days and 1 day before each site\'s deadline, and CDA reminders as set in Settings › App. Sending must be included in the workspace’s plan; the example project never emails.',
 }
 // Results that show the panel, opened where the result points.
 export const showsPanel = new Set(['open_feasibility'])
@@ -331,7 +331,7 @@ function questionnaireState(s, r) {
 function projectBrief(s) {
   const P = s.project
   return {
-    project: {id: P.id, name: P.name, status: P.status, owner: P.owner, owner_id: P.ownerId, revision: P.revision, example: P.example || undefined, archived: P.archived ? true : undefined,
+    project: {id: P.id, name: P.name, status: P.status, owner: P.owner, revision: P.revision, example: P.example || undefined, archived: P.archived ? true : undefined,
       description: P.description, scope: P.scope, notes: (P.notes || []).map(n => ({by: n.by, date: n.date, text: n.text}))},
     sites: s.sites.map(v => {
       const r = recipientOf(s, v.id)
@@ -386,8 +386,8 @@ async function readFeasibility(a, run) {
     case 'projects': {
       const b = await run({op: 'bootstrap', workspace: w})
       return {data: {workspace: b.workspace, title: b.title, role: b.role, plan: b.plan, workspaces: b.workspaces,
-        projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, owner: p.owner_name, example: p.example || undefined, archived: p.archived_at ? true : undefined, sites: p.sites, questionnaires_sent: p.sent, responses: p.received})),
-        members: b.members.map(m => ({id: m.id, name: m.name, role: m.role}))}, show: target(w, {screen: 'projects'})}
+        // No member roster or member IDs: listing projects does not need them (an owner change names the member instead).
+        projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, owner: p.owner_name, example: p.example || undefined, archived: p.archived_at ? true : undefined, sites: p.sites, questionnaires_sent: p.sent, responses: p.received}))}, show: target(w, {screen: 'projects'})}
     }
     case 'project': needs(a, ['project'], 'read_feasibility project'); return {data: {workspace: w, ...projectBrief(await readProject(run, w, a.project))}, show: target(w, {project: a.project, screen: 'overview'})}
     case 'site': needs(a, ['project', 'site'], 'read_feasibility site'); return {data: {workspace: w, ...siteDetail(await readProject(run, w, a.project), a.site)}, show: target(w, {project: a.project, screen: 'sites', id: a.site})}
@@ -464,7 +464,15 @@ const handlers = {
       case 'update_project': {
         needs(a, ['revision'], 'update_project')
         const s = await readProject(run, w, a.project), P = s.project
-        const r = await write('project.save', omit({project: a.project, name: a.name ?? P.name, description: a.description ?? P.description, status: a.status ?? P.status, owner: a.owner, scope: a.scope ?? P.scope}), a.revision)
+        // The owner is named by email or full name and resolved here, so member IDs never reach the model.
+        let owner
+        if (a.owner !== undefined) {
+          const want = String(a.owner).trim().toLowerCase(), members = (await run({op: 'bootstrap', workspace: w})).members
+          const found = members.filter(m => m.id === a.owner || m.email?.toLowerCase() === want || m.name?.toLowerCase() === want)
+          if (found.length !== 1) fail(found.length ? 'More than one member is called ' + a.owner + '; name the new owner by email address' : 'Name the new owner by the email address or full name of a member of this workspace')
+          owner = found[0].id
+        }
+        const r = await write('project.save', omit({project: a.project, name: a.name ?? P.name, description: a.description ?? P.description, status: a.status ?? P.status, owner, scope: a.scope ?? P.scope}), a.revision)
         return {data: {workspace: w, project: a.project, revision: r.revision}, show: at(a.scope ? 'scope' : 'overview')}
       }
       case 'delete_project': await write('project.remove', {project: a.project}); return {data: {workspace: w, deleted: a.project}, show: target(w, {screen: 'projects'})}
