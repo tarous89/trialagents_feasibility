@@ -46,6 +46,7 @@ export function instructionsFor(assistant = 'Claude') {
   return 'TrialAgents Feasibility runs site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team. Projects have a scope (study design, eligibility criteria, facilities, qualifications, variables, assessment criteria), sites with a stage (Longlist and Shortlist before sending; FQ sent, CDA pending, FQ received, Declined and No response from the records; the team\'s decisions Pre-selected, Selected, Backup, On hold and Not selected), questionnaires with an optional CDA and a deadline, the sites\' responses, ratings, custom views and the selection. '
     + 'Your first answer in a Feasibility conversation shows the workspace: call open_feasibility first (with read to get records at the same time), and pass the workspace_context it returns to every later call; calls without it do not run. Later reads use ' + n.reads + ' in text. '
     + (chatgpt ? 'Changes do not show the workspace again; the open workspace updates by itself within seconds. Call open_feasibility again only to show another place, at most once per answer, after its last change. ' : '')
+    + 'Show the screen that fits the request: the project\'s status or progress on overview; a site\'s details, contacts, CDA or any change to sites on sites (with the site); ratings, assessment, stages decided and the selection on assessment; questionnaires (drafting, sending, deadlines) on questionnaires; the scope on scope; custom views on views. '
     + 'When the user refers to what they are looking at, call ' + n.screen + ' and the panel_instance from the latest open_feasibility result. '
     + 'Every change that emails nobody goes through ' + n.edits + ': projects, scope, sites, stages, qualification checks, checklists, notes, draft questionnaires (' + n.templates + ' first, adapted to the scope), draft ratings, the selection, settings and custom views (' + n.viewGuide + ' first). Each write needs a new request_id; reuse it only to retry the same call. '
     + 'Use send_feasibility_email for every outbound message to sites and for the questionnaire actions it lists: sending a questionnaire, reminding, resending, deactivating, answering a site\'s question, a follow-up, extending, closing or reopening a questionnaire, selection notices, and a CDA marked final with an email to the site. When the user asks to mark a CDA final without emailing the site, use ' + n.cdaFinal + ' instead. Archiving follows its own confirmation (below). Before calling it, show the user the recipients and the full message text and let them change it; or call open_feasibility with email so they can edit and send it in the panel. '
@@ -403,10 +404,10 @@ const handlers = {
     const w = await workspaceOf(a, run)
     const b = await run({op: 'bootstrap', workspace: w})
     if (a.project && !b.projects.some(p => p.id === a.project)) fail('Project unavailable', 404)
-    const screen = a.screen ?? (a.project ? 'overview' : 'projects')
+    const screen = a.screen ?? (a.project ? (a.site ? 'sites' : 'overview') : 'projects')
     return {data: {workspace: w, title: b.title, role: b.role, plan: b.plan,
       projects: b.projects.map(p => omit({id: p.id, name: p.name, status: p.status, example: p.example || undefined, archived: p.archived_at ? true : undefined}))},
-      show: target(w, omit({project: a.project, screen, id: screen === 'settings' ? undefined : a.id, tab: screen === 'settings' ? a.id : undefined}))}
+      show: target(w, omit({project: a.project, screen, id: screen === 'settings' ? undefined : a.id ?? (screen === 'sites' ? a.site : undefined), tab: screen === 'settings' ? a.id : undefined}))}
   },
   async read_feasibility(a, run, {assistant}) {
     const n = namesFor(assistant)
@@ -510,7 +511,7 @@ const handlers = {
       case 'set_stage': {
         needs(a, ['site', 'stage'], 'set_stage')
         await write('site.stage', omit({project: a.project, site: a.site, stage: a.stage, note: a.note}))
-        return {data: {workspace: w, site: a.site, stage: a.stage ?? 'automatic', next_hint: ['Selected', 'Backup', 'Not selected'].includes(a.stage) ? 'Nobody was emailed. A ' + a.stage + ' notice goes through ' + n.notice + ', after the user approves the text.' : undefined}, show: at('sites')}
+        return {data: {workspace: w, site: a.site, stage: a.stage ?? 'automatic', next_hint: ['Selected', 'Backup', 'Not selected'].includes(a.stage) ? 'Nobody was emailed. A ' + a.stage + ' notice goes through ' + n.notice + ', after the user approves the text.' : undefined}, show: at(['Pre-selected', 'Selected', 'Backup', 'On hold', 'Not selected'].includes(a.stage) ? 'assessment' : 'sites')}
       }
       case 'comment_site': needs(a, ['site', 'text'], 'comment_site'); return {data: {workspace: w, ...await write('site.comment', {project: a.project, site: a.site, text: a.text})}, show: at('sites', a.site)}
       case 'log_site': needs(a, ['site', 'kind', 'text', 'date'], 'log_site'); return {data: {workspace: w, ...await write('site.log', {project: a.project, site: a.site, kind: a.kind, text: a.text, date: a.date})}, show: at('sites', a.site)}
@@ -545,7 +546,7 @@ const handlers = {
       }
       case 'delete_questionnaire': needs(a, ['questionnaire'], 'delete_questionnaire'); await write('questionnaire.remove', {project: a.project, questionnaire: a.questionnaire}); return {data: {workspace: w, deleted: a.questionnaire}, show: at('questionnaires')}
       case 'rate': needs(a, ['site', 'criterion', 'rating'], 'rate'); await write('rating.save', {project: a.project, site: a.site, criterion: a.criterion, rating: a.rating, comment: a.comment ?? ''}); return {data: {workspace: w, site: a.site, criterion: a.criterion, rating: a.rating, draft: true}, show: at('assessment')}
-      case 'record_selection': await write('selection.save', {project: a.project, rationale: a.rationale ?? '', approver: a.approver ?? ''}); return {data: {workspace: w, recorded: true, next_hint: 'Nobody was emailed. Selected, Backup and Not selected notices go through ' + n.notice + ', one site at a time, after the user approves the text.'}, show: at('overview')}
+      case 'record_selection': await write('selection.save', {project: a.project, rationale: a.rationale ?? '', approver: a.approver ?? ''}); return {data: {workspace: w, recorded: true, next_hint: 'Nobody was emailed. Selected, Backup and Not selected notices go through ' + n.notice + ', one site at a time, after the user approves the text.'}, show: at('assessment')}
       case 'save_settings': await write('settings.save', omit({orgName: a.org_name, settings: a.settings})); return {data: {workspace: w, saved: true}, show: target(w, {screen: 'settings', tab: 'App'})}
       case 'create_view': case 'update_view': {
         needs(a, ['title', 'renderer'], a.action)
@@ -610,6 +611,18 @@ const handlers = {
     }
     return {data: {workspace: w, sent: a.action, site: a.site}}
   },
+}
+// Where each email action is shown (its link, and the screen open_feasibility should show after it): questionnaire-wide
+// actions on FQs, answers and follow-ups on the site's response, selection notices on Assessment, the rest on Sites.
+const sendScreen = a => ['send_questionnaire', 'extend_deadline', 'reopen_questionnaire', 'close_questionnaire'].includes(a.action) ? ['questionnaires', a.questionnaire]
+  : ['answer_question', 'send_followup'].includes(a.action) ? ['responses', a.site] : a.action === 'selection_notice' ? ['assessment'] : ['sites', a.site]
+{
+  const send = handlers.send_feasibility_email
+  handlers.send_feasibility_email = async (a, run, ctx) => {
+    const r = await send(a, run, ctx)
+    if (!r.show && a.project && r.data?.workspace) { const [screen, id] = sendScreen(a); r.show = target(r.data.workspace, omit({project: a.project, screen, id})) }
+    return r
+  }
 }
 // open_feasibility email: nothing is sent; the panel opens the send drawer with the draft, where the user edits and sends it.
 async function prepareEmail(a, run, assistant) {

@@ -859,9 +859,13 @@ const indicatorPanel = (p, resp) => panel('Indicators <span class="tag">Calculat
 function assessmentSide(p, resp) {
   const a = assessOf(p, resp), c = completion(p, resp), vd = verdictOf(p, resp) || ['', '', '', ''];
   const sel = (attr, val) => '<select class="mark ' + (val ? 'mark-' + val.split(' ')[0] : 'mark-none') + '" ' + attr + '><option value="">Not assessed</option>' + RATINGS.map(x => '<option' + (x === val ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+  // As in the assessment table: the rating with a small comment icon beside it (filled when there is a comment), the
+  // comment shown as a short line, and its field hidden until the icon is clicked. Changing the field saves it.
+  const noted = (select, attr, note) => '<div class="rate-cell">' + select + '<button type="button" class="icon-btn' + (note ? ' on' : '') + '" title="' + (note ? 'Edit comment' : 'Add a comment') + '" aria-label="' + (note ? 'Edit comment' : 'Add a comment') + '" aria-expanded="false" data-note-toggle>' + icon(I.comment) + '</button></div>' +
+    (note ? '<p class="cell-note clamp2" title="' + E(note) + '">' + E(note) + '</p>' : '') + '<textarea class="note-input" rows="2" placeholder="Comment" hidden ' + attr + '>' + E(note) + '</textarea>';
   return panel('Assessment', '<div class="pad" style="padding-top:0">' +
-    '<div class="verdict"><div class="crit-name">Overall verdict</div><p class="muted" style="margin:0 0 6px;font-size:13px">' + c.done + ' of ' + c.total + ' required questions answered' + (c.missing.length ? ' · missing: ' + c.missing.map(q => E(q.text)).join('; ') : '') + '</p>' + sel('data-verdict="' + resp.id + '" aria-label="Overall verdict"', vd[0]) + '<textarea class="note-input" rows="2" placeholder="Comment" data-verdict-note="' + resp.id + '">' + E(vd[1]) + '</textarea>' + (vd[2] ? meta(vd[2], vd[3]) : '') + '</div>' +
-    (crits(p).length ? crits(p).map(cr => { const [rt, note, by, d] = a[cr.id] || ['', '', '', '']; return '<div class="crit"><div class="crit-name">' + E(cr.text) + '</div>' + sel('data-rate="' + resp.id + '|' + cr.id + '" aria-label="Rating for ' + E(cr.text) + '"', rt) + '<textarea class="note-input" rows="2" placeholder="Comment" data-rate-note="' + resp.id + '|' + cr.id + '">' + E(note) + '</textarea>' + (by ? meta(by, d, a[cr.id]?.[4] ? 'draft' : '') : '') + '</div>'; }).join('') : '<p class="muted">Add assessment criteria in Scope.</p>') +
+    '<div class="verdict"><div class="crit-name">Overall verdict</div><p class="muted" style="margin:0 0 6px;font-size:13px">' + c.done + ' of ' + c.total + ' required questions answered' + (c.missing.length ? ' · missing: ' + c.missing.map(q => E(q.text)).join('; ') : '') + '</p>' + noted(sel('data-verdict="' + resp.id + '" aria-label="Overall verdict"', vd[0]), 'data-verdict-note="' + resp.id + '"', vd[1]) + (vd[2] ? meta(vd[2], vd[3]) : '') + '</div>' +
+    (crits(p).length ? crits(p).map(cr => { const [rt, note, by, d] = a[cr.id] || ['', '', '', '']; return '<div class="crit"><div class="crit-name">' + E(cr.text) + '</div>' + noted(sel('data-rate="' + resp.id + '|' + cr.id + '" aria-label="Rating for ' + E(cr.text) + '"', rt), 'data-rate-note="' + resp.id + '|' + cr.id + '"', note) + (by ? meta(by, d, a[cr.id]?.[4] ? 'draft' : '') : '') + '</div>'; }).join('') : '<p class="muted">Add assessment criteria in Scope.</p>') +
     '<p style="margin:14px 0 0"><button type="button" class="text-link" data-handoff-kind="assess">' + i15(I.spark) + ' Ask an assistant to draft ratings</button></p></div>');
 }
 
@@ -1582,6 +1586,10 @@ const keepDraft = async () => S.building && S.draft && JSON.stringify(S.draft) !
 const mailOn = () => !!$('[data-outcome-email]')?.checked;
 async function onClick(t, d) {
   const p = P();
+  // Inside an assistant, Billing and Team (plans, members and invitations) open the website's page in a new tab: no panel
+  // page, notice or extra button in between.
+  if (HOST && ['Billing', 'Team'].includes(d.settingsSection || d.settingsGo)) { closeDrawer(); return HOST.openLink(webUrl('settings/' + (d.settingsSection || d.settingsGo))); }
+  if (HOST && (d.plan || d.billingPortal != null)) return HOST.openLink(webUrl('settings/Billing'));
   if ((d.nav || d.openProject || d.cancelBuild != null || d.settingsGo || d.settingsSection) && await keepDraft()) return;
   // Drafts are saved before the plan gate shows.
   if (d.send === 'draft' && (p.example || !canSend())) return act(t, async () => { await saveDraftQuestionnaire(); p.example ? exampleGate() : planGate('Questionnaires are sent', 'Your draft is saved.'); });
@@ -1668,7 +1676,6 @@ async function onClick(t, d) {
   if (d.openApp != null && HOST) return HOST.openLink(appUrl());
   if (d.openLink) return HOST ? HOST.openLink(d.openLink) : window.open(d.openLink, '_blank', 'noopener');
   if (d.supportAgain != null) { S.supportSent = false; return render(); }
-  if ((d.plan || d.billingPortal != null) && HOST?.billingOnWebsite) return HOST.openLink(webUrl('settings/Billing'));
   if (d.plan) { if (D.role !== 'owner') return notify('Only the workspace owner changes the plan'); return act(t, async () => { const {url} = await C.query('billing.checkout', {plan: 'premium'}); HOST ? HOST.openLink(url) : location.assign(url); }); }
   if (d.billingPortal != null) return act(t, async () => { const {url} = await C.query('billing.portal'); HOST ? HOST.openLink(url) : location.assign(url); });
   if (d.logPage) { S.logPage = +d.logPage; S.logs = null; render(); return later(() => $('.audit-panel')?.scrollIntoView({block: 'start'})); }
@@ -1758,6 +1765,11 @@ async function onClick(t, d) {
     const v = V(p, d.saveStageNote), text = $('#stage-note-text').value.trim();
     if (!text && !v.stageNote) return closeDrawer();
     return act(t, async () => { await W('site.stage', {site: v.id, stage: v.segment ?? null, note: text}); closeDrawer(); render(); }, (text ? 'Comment saved on ' : 'Comment removed from ') + v.name);
+  }
+  if (d.noteToggle != null) {
+    const box = t.closest('.crit, .verdict'), area = box?.querySelector('textarea.note-input'); if (!area) return
+    area.hidden = !area.hidden; t.setAttribute('aria-expanded', String(!area.hidden)); box.querySelector('.cell-note')?.toggleAttribute('hidden', !area.hidden)
+    if (!area.hidden) area.focus(); return
   }
   if (d.openAssess) { closeDrawer(); go({view: 'responses', respId: d.openAssess}); later(() => $('#assessment')?.scrollIntoView({block: 'start'})); return; }
   if (d.openAssessment) { closeDrawer(); return go({view: 'assessment', atab: 'Table', atQ: recipientOf(p, d.openAssessment)?.fq.id, atHighlight: d.openAssessment}); }

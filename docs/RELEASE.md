@@ -84,7 +84,7 @@ When a tool or panel request fails unexpectedly, the user sees "Feasibility coul
 
 ## Claude
 
-Package: `plugins/claude/` (manifest 0.1.1, `.mcp.json` → `https://mcp.trialagents.com/feasibility/claude`, the `feasibility` skill, README, icon), marketplace `.claude-plugin/marketplace.json`. `claude plugin validate plugins/claude` and `claude plugin validate .` pass. Build the directory ZIP with `python3 scripts/package-plugins.py --host claude --output plugin-zips`.
+Package: `plugins/claude/` (manifest 0.1.2, `.mcp.json` → `https://mcp.trialagents.com/feasibility/claude`, the `feasibility` skill, README, icon), marketplace `.claude-plugin/marketplace.json`. `claude plugin validate plugins/claude` and `claude plugin validate .` pass. Build the directory ZIP with `python3 scripts/package-plugins.py --host claude --output plugin-zips`.
 
 ### Private test with real accounts
 

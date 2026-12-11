@@ -1,7 +1,7 @@
 {
   "name": "trialagents-feasibility",
   "displayName": "TrialAgents Feasibility",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility.",
   "icon": "./icon.png",
   "author": {

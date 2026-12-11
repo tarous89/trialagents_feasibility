@@ -113,3 +113,7 @@ dialog.drawer.modal>.grip{display:none}
 .budget-add .col-edit{margin-top:8px}
 /* The site panel's add-a-comment and log-entry fields are controls, at the controls' 14px like every other field. */
 .inline-add input,.inline-add select{font-size:14px}
+/* Assessment sidebar: comments as in the table, a short muted line under the rating; the field opens from the icon. */
+.crit .cell-note,.verdict .cell-note{margin:6px 0 2px;font-size:13px;line-height:1.45;color:#5b6b62}
+.crit .rate-cell,.verdict .rate-cell{display:flex;align-items:center;gap:6px}
+.crit .note-input,.verdict .note-input{margin-top:6px}

@@ -639,3 +639,10 @@ The session appends one entry per step: date, step, commits (this repository, In
 - Version 0.1.1 in both manifests and the marketplace; CLAUDE-SUBMISSION and RELEASE updated.
 - Checked unchanged: `send_feasibility_email` annotations (readOnly false, destructive true, openWorld true); inside the assistants the plan gate and Billing state the plan only (no offers, prices or checkout), so `commerce: false` stands.
 - Checks: `npm test` 52 pass; both ZIPs built; `claude plugin validate` passes for the plugin and the marketplace. The server-side half (instructions, descriptions, member fields) goes to Intel in its own PR.
+
+### Panels and routing · 11 Dec 2026 · plugins 0.1.2
+
+- Inside Claude and ChatGPT, the Billing and Team tabs (and any plan, Manage billing or see-plans link) open the website's Settings page in a new tab; the panel shows no page or notice in between and stays where it was. Inviting members is on Team, so it opens the website too.
+- Assessment sidebar: each rating (and the overall verdict) has a small comment icon beside it, filled when a comment exists, as in the assessment table; the comment shows as a short muted line and its field stays hidden until the icon is clicked. Changing the field saves it, as before.
+- Screen routing: the instructions and both skills tell the assistant which screen to show: status on overview; a site's details or any change to sites on sites; ratings, assessment, decided stages and the selection on assessment; questionnaires on questionnaires (FQs); scope on scope; views on views. `open_feasibility` defaults to sites when a site is given; recording the selection and decided stages now point at assessment; email actions now carry their screen (questionnaire-wide actions FQs, answers and follow-ups the site's response, selection notices assessment, the rest sites).
+- Checks: `npm test` 52 pass (the ChatGPT panel test now clicks Billing and Team and gets the website links); screenshots of the assessment sidebar before and after adding a comment; plugins 0.1.2 built and validated.

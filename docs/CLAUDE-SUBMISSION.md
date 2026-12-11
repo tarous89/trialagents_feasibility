@@ -1,6 +1,6 @@
-# Claude directory submission: TrialAgents Feasibility 0.1.1
+# Claude directory submission: TrialAgents Feasibility 0.1.2
 
-Upload `plugin-zips/trialagents-feasibility-claude-0.1.1.zip` (built by `python3 scripts/package-plugins.py --output plugin-zips`; `claude plugin validate plugins/claude` and `claude plugin validate .` pass). The plugin connects to `https://mcp.trialagents.com/feasibility/claude` with OAuth (automatic client registration, scope `mcp:tools`). The form fields below come from `plugins/claude/.claude-plugin/plugin.json`, with starter prompts, test cases and release notes, which have no place in the Claude manifest.
+Upload `plugin-zips/trialagents-feasibility-claude-0.1.2.zip` (built by `python3 scripts/package-plugins.py --output plugin-zips`; `claude plugin validate plugins/claude` and `claude plugin validate .` pass). The plugin connects to `https://mcp.trialagents.com/feasibility/claude` with OAuth (automatic client registration, scope `mcp:tools`). The form fields below come from `plugins/claude/.claude-plugin/plugin.json`, with starter prompts, test cases and release notes, which have no place in the Claude manifest.
 
 Submit only after the Intel and MCP pull requests are deployed and the real-host checks in [RELEASE.md](RELEASE.md) pass.
 

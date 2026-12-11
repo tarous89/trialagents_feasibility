@@ -185,6 +185,16 @@ test('ChatGPT shows the workspace full screen: Open app, Ask ChatGPT, drafts, Pe
   assert.doesNotMatch(await visibleText(), /See plans|€/)
   assert.ok(!calls.includes('billing.checkout') && !calls.includes('billing.portal'))
 
+  // The Billing and Team tabs (plans, members, invitations) open the website's page in a new tab; the panel stays where it was.
+  await go('settings/App')
+  for (const tab of ['Billing', 'Team']) {
+    const before = links.length
+    await frame.locator('[data-settings-section="' + tab + '"]').click()
+    await until(() => links.length > before)
+    assert.equal(links.pop(), 'https://feasibility.trialagents.com/?workspace=' + workspace + '#settings/' + tab)
+    assert.equal(await frame.locator('[data-settings-section="App"][aria-pressed="true"]').count(), 1)
+  }
+
   // Header: Open app only, at the same screen.
   await go(ex + '/sites')
   const header = frame.locator('#pipeline-header .assistant-link')
