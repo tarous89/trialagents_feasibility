@@ -47,3 +47,11 @@ Copied by `scripts/stage-app.mjs`, replacing what is there:
 - `scripts/feasibility-worker.mjs`;
 - `public/feasibility-assets/` (`feasibility.html`, `feasibility.js`, `feasibility-claude.html`, `feasibility-chatgpt.html`). The prototype's assets are removed first;
 - `tests/oauth-feasibility-consent.test.mjs`, from `integration/intel-app/tests/`.
+
+## Admin sign-up email (after review, 11 Dec 2026)
+
+| File | What | Why |
+| --- | --- | --- |
+| `app/lib/email.ts` | `signupPageLabel()`; the new-account email's Page is that label (host and path) in the text and the HTML, without a link | A Feasibility site or an Outsource vendor signs up from `/auth?return=/r/<token>`, and the page fell back to the Referer, so the private invitation link reached the admin email; an assistant connection's `return_to` also carries OAuth state. Product and Channel are still read from the full page |
+
+New test: `tests/signup-email-page.test.mjs` (mock emails for Feasibility and Outsource site/vendor sign-ups and assistant connections; only the sign-up route sends the alert, so logging in or connecting an existing account sends none).

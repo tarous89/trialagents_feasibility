@@ -393,4 +393,38 @@ const productResource=(request:NextRequest)=>{const product=request.nextUrl.sear
 const productResource=(request:NextRequest)=>{const product=request.nextUrl.searchParams.get('product');return product==='pipeline'?pipelineResource(false):product==='outsource'?outsourceResource(true):product==='feasibility'?feasibilityResource(true):undefined};`},
 ]
 
-export const EDITS = [...STEP_6, ...STEP_9]
+export const EDITS = [...STEP_6, ...STEP_9,
+  // The admin sign-up email: Product and Channel stay; the page is a label (host and path), never the full URL.
+  {file: 'app/lib/email.ts', why: "defines the page label of the admin sign-up email: host and path only, never the query or fragment, because a Feasibility site's or Outsource vendor's sign-up page carries their private invitation link (?return=/r/<token>)",
+    find: `export function accountProduct(page: string) {`,
+    replace: `// The page named in the admin sign-up email: its host and path only (feasibility.trialagents.com/auth). The query and fragment are
+// left out because they can hold a private link: a Feasibility site or an Outsource vendor signs up from
+// /auth?return=/r/<token>, and an assistant connection carries its OAuth state in return_to. Product and Channel are read
+// from the full page before it is reduced.
+export function signupPageLabel(page: string) {
+  try {
+    const url = new URL(page);
+    return url.host + (url.pathname === "/" ? "" : url.pathname);
+  } catch {
+    return "unknown";
+  }
+}
+
+export function accountProduct(page: string) {`},
+  {file: 'app/lib/email.ts', why: "the admin sign-up email's HTML names the page label, not the full URL (a site's invitation link must not reach the email)",
+    find: `  const safeEmail = escapeHtml(email);
+  const safePage = escapeHtml(page);
+  const safeSource = escapeHtml(source);
+  const safeUserId = escapeHtml(userId);`,
+    replace: `  const safeEmail = escapeHtml(email);
+  const pageLabel = signupPageLabel(page);
+  const safePage = escapeHtml(pageLabel);
+  const safeSource = escapeHtml(source);
+  const safeUserId = escapeHtml(userId);`},
+  {file: 'app/lib/email.ts', why: 'the admin sign-up email names the page label, not the full URL, in both formats',
+    find: `\\nSource: \${source}\\nPage: \${page}\\nName: \${name}\\nEmail: \${email}\\nUser ID: \${userId}`,
+    replace: `\\nSource: \${source}\\nPage: \${pageLabel}\\nName: \${name}\\nEmail: \${email}\\nUser ID: \${userId}`},
+  {file: 'app/lib/email.ts', why: "the admin sign-up email's HTML shows the page label as text, without a link to the page",
+    find: `<p><strong>Page:</strong> <a href="\${safePage}">\${safePage}</a></p><p><strong>Name:</strong> \${safeName}</p><p><strong>Email:</strong> <a href="mailto:\${safeEmail}">\${safeEmail}</a></p><p><strong>User ID:</strong>`,
+    replace: `<p><strong>Page:</strong> \${safePage}</p><p><strong>Name:</strong> \${safeName}</p><p><strong>Email:</strong> <a href="mailto:\${safeEmail}">\${safeEmail}</a></p><p><strong>User ID:</strong>`},
+]
