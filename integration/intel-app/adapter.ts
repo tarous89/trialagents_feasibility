@@ -60,7 +60,15 @@ const account={
 // The site directory is the TrialAgents Intel search Site Agent uses (server/directory.mjs), on the MCP service.
 const directory={get base(){return (process.env.INTEL_MCP_BASE_URL?.trim()||'https://mcp.trialagents.com').replace(/\/$/,'');},get token(){return process.env.REPORT_PLAN_SERVICE_TOKEN?.trim()||'';},fetch:(url:string,init?:RequestInit)=>fetch(url,init)};
 let run:((user:unknown,request:unknown,source?:string)=>Promise<unknown>)|null=null;
-export const runFeasibility=(user:unknown,request:unknown,source='web')=>(run??=feasibility(db,{origin:FEASIBILITY_ORIGIN,billing:billing.checkout,directory,account,secret:linkSecret()}))(user,request,source);
+// Stripe is set up by code, as Intel's billing configuration is: once per process, on the first Feasibility request after a
+// deploy, in the mode the service runs in, the Premium product and price (by lookup key) and Feasibility's customer portal
+// configuration are found or created (server/billing.mjs setup()). It runs beside the request, never in its way; a failure is
+// logged without details and retried on a later request.
+let billingReady:Promise<unknown>|null=null;
+const setUpBilling=()=>billingReady??=billing.setup().then(
+  (r:{mode:string;ready:boolean})=>console.info(r.ready?'feasibility_billing_ready':'feasibility_billing_not_configured',r.mode),
+  (e:unknown)=>{billingReady=null;console.warn('feasibility_billing_setup_failed',(e as {status?:number})?.status??'unavailable');});
+export const runFeasibility=(user:unknown,request:unknown,source='web')=>{void setUpBilling();return (run??=feasibility(db,{origin:FEASIBILITY_ORIGIN,billing:billing.checkout,directory,account,secret:linkSecret()}))(user,request,source);};
 // Live updates (server/live.mjs): one LISTEN connection per process, opened with the first web tab. Set
 // FEASIBILITY_LISTEN_DATABASE_URL to a direct connection if DATABASE_URL goes through a transaction pooler.
 import postgres from 'postgres';

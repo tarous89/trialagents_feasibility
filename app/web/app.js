@@ -1033,10 +1033,18 @@ const SETTINGS_ICONS = {Personal: 'M3 21h18 M6 21V7l6-4 6 4v14 M9 9h1 M14 9h1 M9
   Notifications: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4', Support: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.7 2.7 0 0 1 5.2 1c0 2-2.7 2.2-2.7 4 M12 18h.01'};
 const field = (label, input) => '<label class="field">' + label + input + '</label>';
 const opts = (arr, v) => arr.map(([k, l]) => '<option value="' + E(k) + '"' + (k === v ? ' selected' : '') + '>' + E(l) + '</option>').join('');
+// The plans, styled as Outsource's and Pipeline's Billing: package cards side by side, Premium (the plan with the team)
+// featured. One paid plan, so there is no switching between paid plans; Free is reached by cancelling in Manage billing.
+const CHECK = '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>';
 function planCard(pl) {
-  const cur = pl.name === D.plan, up = pl.name === 'Premium', owner = D.role === 'owner';
-  return '<div class="plan-card' + (cur ? ' current' : '') + (up ? ' featured' : '') + '"><span class="plan-head"><span class="combined-premium-eyebrow">' + E(pl.name) + '</span>' + (cur ? '<span class="tag good">Current plan</span>' : up ? '<span class="tag info">Needed to send</span>' : '') + '</span><strong>' + E(pl.price) + ' <small>/ month</small></strong><p>' + E(pl.note) + '</p><ul>' + pl.features.map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' +
-    (cur ? '<button type="button" disabled>Your plan</button>' : up && owner ? '<button type="button" class="primary" data-plan="Premium">Upgrade to Premium</button>' : up ? '<button type="button" disabled>The workspace owner upgrades</button>' : '') + '</div>';
+  const cur = pl.name === D.plan, featured = pl.id === 'premium', owner = D.role === 'owner';
+  const action = cur ? '<span class="pkg-action pkg-current">Current plan</span>'
+    : pl.id === 'free' ? (owner ? '<button type="button" class="pkg-action" data-billing-portal>Cancel in Manage billing</button>' : '')
+    : owner ? '<button type="button" class="pkg-action primary" data-plan="Premium">Upgrade to Premium</button>'
+    : '<span class="pkg-action pkg-current">The workspace owner upgrades</span>';
+  return '<article class="pkg' + (cur ? ' is-current' : '') + (featured ? ' is-featured' : '') + '"><div class="pkg-top"><h3>' + E(pl.name) + '</h3>' + (featured ? '<span class="pkg-badge">For teams</span>' : '') + '</div>' +
+    '<p class="pkg-note">' + E(pl.note) + '</p><p class="pkg-price"><strong>' + E(pl.price) + '</strong><small>' + (pl.id === 'free' ? 'free for good' : 'per month') + '</small></p>' + action +
+    '<ul class="pkg-features">' + pl.features.map(x => '<li>' + CHECK + '<span>' + E(x) + '</span></li>').join('') + '</ul></article>';
 }
 // Settings › Logs: the team audit history from the server (who did what, from the app, an assistant, a site or the
 // email worker), with the prototype's filters and 10 entries a page.
@@ -1144,18 +1152,13 @@ function renderSettings() {
   // Inside an assistant the plan is stated, never sold: no plans, prices or plan buttons (they stay on the website).
   if (tab === 'Billing' && HOST) body = panel('Plan', '<div class="pad"><p class="drawer-lead">This workspace is on ' + E(D.plan) + '.</p><p>' + (canSend() ? 'Its plan includes sending email to sites.' : 'Projects, scope, site lists, draft questionnaires and ratings are available. Sending email to sites is not included in this workspace’s plan.') + ' ' + PLAN_OWNER + '</p>' + (HOST.billingOnWebsite ? '<button type="button" data-billing-portal>Open Billing on the website</button>' : '') + '</div>');
   else if (tab === 'Billing') {
-    const owner = D.role === 'owner', b = D.billing || {};
+    const owner = D.role === 'owner', b = D.billing || {}, cur = D.plans.find(x => x.name === D.plan);
+    const status = D.plan === 'Free' ? '' : '<div class="pkg-status"><span><strong>' + E(cur.name) + ' · ' + E(cur.price) + ' per month</strong>' + (D.renews ? '<small>Paid through ' + dayY(D.renews) + '</small>' : '') + '<small>' + plural(D.team.length, 'member') + ' · unlimited</small></span>' + (owner && b.customer ? '<button type="button" data-billing-portal>Manage billing</button>' : '') + '</div>';
     body = (owner ? '' : '<div class="banner info"><span>You are on ' + E(D.plan) + '. Only the workspace owner manages billing.</span></div>') +
       (owner && b.suspended && b.customer ? '<div class="banner warn"><span>Your subscription is not active. Update the payment method in Manage billing.</span><button type="button" data-billing-portal>Manage billing</button></div>' : '') +
-      (D.plan === 'Free'
-      ? '<section class="combined-premium-banner pipeline-team-offer" aria-label="Feasibility plans"><div class="combined-premium-pitch"><span class="combined-premium-eyebrow">Feasibility Premium</span><h2>Send questionnaires to sites.</h2><p>Planning is free. Sending needs Premium.</p><ul><li>Send questionnaires, CDAs, reminders and follow-ups</li><li>Collect responses, site questions and files</li><li>Unlimited team members</li></ul></div><div class="combined-premium-offers"><p class="combined-offers-heading">Monthly subscription</p>' +
-        (owner ? '<button type="button" data-plan="Premium"><span>Premium</span><strong>' + D.plans[1].price + ' <small>/ month</small></strong><span class="combined-offer-action">Upgrade to Premium</span></button>' : '') + '<p>Projects, scope and draft questionnaires stay free. Premium renews monthly and can be canceled in Billing. Payments are handled by Stripe.</p></div></section>'
-      : '<section class="sub-card" aria-label="Your subscription"><div class="sub-main"><span class="sub-eyebrow">' + icon(I.check) + ' Current plan</span><h2>Feasibility Premium</h2>' +
-        '<p class="sub-price"><strong>' + D.plans[1].price + '</strong><span>/ month · billed monthly</span></p>' +
-        '<dl class="sub-facts"><div><dt>Paid through</dt><dd>' + (D.renews ? dayY(D.renews) : '—') + '</dd></div><div><dt>Team</dt><dd>' + plural(D.team.length, 'member') + ' · unlimited</dd></div></dl></div>' +
-        '<div class="sub-side"><ul class="sub-incl">' + D.plans[1].features.filter(x => x !== 'Everything in Free').map(x => '<li>' + icon(I.check) + E(x) + '</li>').join('') + '</ul>' +
-        (owner && b.customer ? '<div class="sub-actions"><button type="button" class="primary" data-billing-portal>Manage billing</button></div><small class="muted">Invoices, the payment method and cancellation are in Manage billing.</small>' : '') + '</div></section>') +
-      panel('Plans', '<p class="pad muted panel-lead">Sending anything to sites needs Premium.</p><div class="plan-grid two">' + D.plans.map(planCard).join('') + '</div>');
+      '<section class="pkg-section" aria-labelledby="pkg-title"><div class="pkg-head"><div><span class="pkg-eyebrow">Feasibility plans</span><h2 id="pkg-title">Plan for free. Pay when you send.</h2>' +
+      '<p>Projects, scope, site lists and draft questionnaires are free. Sending questionnaires, CDAs, reminders and follow-ups to sites needs Premium, which includes your whole team. Monthly, cancel any time; payments are handled by Stripe.</p></div>' + status + '</div>' +
+      '<div class="pkg-grid">' + D.plans.map(planCard).join('') + '</div></section>';
   }
   if (tab === 'Notifications') {
     const T = MAIL().T, mrow = (key, ctrl) => '<div class="mail-pref"><span><strong>' + E(T[key].label) + '</strong><small>' + E(T[key].when) + '</small></span><span class="mail-ctrl">' + emailPreviewLink(key, '', 'Preview') + ctrl + '</span></div>';
@@ -1378,7 +1381,7 @@ function outcomeDrawer(sid, seg, noticeOnly) {
 }
 function planGate(what, rest = '') {
   if (HOST) return drawer('Sending is not included', '<p style="font-size:14px">This workspace’s plan does not include sending email to sites. ' + (rest ? rest + ' ' : '') + 'Projects, scope, site lists, draft questionnaires and ratings stay available, and you can preview any questionnaire as a site. ' + PLAN_OWNER + '</p>', '', {modal: true});
-  drawer('Sending needs Premium', '<p style="font-size:14px">' + what + ' from Premium.' + (rest ? ' ' + rest : '') + ' Projects, scope, site lists and draft questionnaires stay free; you can also preview any questionnaire as a site.</p><div class="plan-grid compact">' + planCard(D.plans[1]) + '</div>', '<button type="button" data-settings-go="Billing">See plans in Billing</button>');
+  drawer('Sending needs Premium', '<p style="font-size:14px">' + what + ' from Premium.' + (rest ? ' ' + rest : '') + ' Projects, scope, site lists and draft questionnaires stay free; you can also preview any questionnaire as a site.</p><div class="pkg-grid compact">' + planCard(D.plans[1]) + '</div>', '<button type="button" data-settings-go="Billing">Compare plans in Billing</button>');
 }
 function exampleGate() {
   drawer('The example project never emails', '<p style="font-size:14px">Everything in the example project can be changed, but it never emails anyone: its sites and contacts are fictional. Create your own project to send questionnaires, reminders and notices.</p>', '<button type="button" class="primary" data-new-project>New project</button>', {modal: true});

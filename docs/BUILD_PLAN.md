@@ -622,3 +622,11 @@ The session appends one entry per step: date, step, commits (this repository, In
 ### Merged · 11 Dec 2026
 
 - Intel #410 merged at 14:55 UTC (merge f4d1cd8, head 3239f68, including the sign-up email fix); intel_mcp #170 merged at 14:56 UTC (merge e699337). Both deploy from their own `main`; the checks after deploy, the Stripe price and portal entry, the private tests and the submissions in docs/RELEASE.md remain.
+
+### Stripe set up by code; Billing styled as Outsource and Pipeline · 11 Dec 2026
+
+- `app/server/billing.mjs` `setup()`: in the mode the service runs in, the Premium product and price are found by lookup key `trialagents_feasibility_premium_eur_249_monthly_v1` or created (€249, EUR, monthly, product "TrialAgents Feasibility Premium", metadata `feasibility_plan`), and Feasibility's own customer portal configuration is found by metadata `feasibility_portal=feasibility-portal-v1` or created (headline, privacy and terms links, cancel at period end, invoices, payment method, email/address/tax ID). Manage billing opens that configuration. The adapter runs `setup()` once per process on the first Feasibility request after a deploy, beside the request, logging `feasibility_billing_ready <mode>`; a failure is logged and retried later. Nothing is created twice. The existing Intel webhook endpoint already receives the subscription and checkout events (Intel's billing configuration keeps them).
+- This session cannot reach api.stripe.com and holds no Stripe key, so the objects are created by the deployed service, as for Intel's own billing.
+- Billing page and the "Sending needs Premium" drawer use Outsource's and Pipeline's package cards: Free and Premium side by side, Premium featured with a "For teams" badge; status (plan, paid through, members) and Manage billing in the header. Inside the assistants the plan is still only stated.
+- Checks: new server test for setup (created once, found again from a new process, nothing when Stripe is not configured, the portal session uses the configuration); `npm test` 52 pass. Screenshots at 1440 and 390 px, Free and Premium, no overflow, no page errors.
+- Plugins unchanged (no file in `plugins/` changed since the 0.1.0 ZIPs).

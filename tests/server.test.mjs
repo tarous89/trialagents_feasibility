@@ -495,6 +495,40 @@ test('billing: one paid plan, checkout with feasibility_workspace metadata, webh
   assert.equal(await billing.webhook(db, {id: 'evt_2', type: 'customer.subscription.updated', livemode: false, data: {object: {metadata: {outsource_workspace: w}}}}), false, 'another product’s event is not ours')
 })
 
+test('billing setup by code: price by lookup key or created with its product, one portal configuration, used by Manage billing', async () => {
+  const calls = [], configs = [], prices = []
+  const stripe = async (path, init = {}) => {
+    const form = init.body ? Object.fromEntries(init.body) : null; calls.push({path, form, key: init.headers?.['Idempotency-Key']})
+    const ok = body => ({ok: true, json: async () => body})
+    if (path.startsWith('/prices?lookup_keys')) return ok({data: prices.slice(0, 1)})
+    if (path === '/prices') { const p = {id: 'price_new', active: true, currency: 'eur', unit_amount: Number(form.unit_amount), recurring: {interval: 'month', interval_count: 1}}; prices.push(p); return ok(p) }
+    if (path.startsWith('/prices/')) return ok(prices[0])
+    if (path.startsWith('/billing_portal/configurations?')) return ok({data: configs})
+    if (path === '/billing_portal/configurations') { const c = {id: 'bpc_1', metadata: {feasibility_portal: form['metadata[feasibility_portal]']}}; configs.push(c); return ok(c) }
+    if (path === '/billing_portal/sessions') return ok({url: 'https://billing.stripe.example/s'})
+    return {ok: false, json: async () => ({})}
+  }
+  const first = stripeBilling({stripeRequest: stripe, stripeMode: () => 'test'})
+  assert.deepEqual(await first.setup(), {mode: 'test', ready: true, price: 'price_new', portal: 'bpc_1'})
+  const created = calls.find(c => c.path === '/prices').form
+  assert.equal(created.lookup_key, 'trialagents_feasibility_premium_eur_249_monthly_v1'); assert.equal(created.unit_amount, '24900'); assert.equal(created.currency, 'eur')
+  assert.equal(created['recurring[interval]'], 'month'); assert.equal(created['product_data[name]'], 'TrialAgents Feasibility Premium'); assert.equal(created['product_data[metadata][feasibility_plan]'], 'premium')
+  const portal = calls.find(c => c.path === '/billing_portal/configurations').form
+  assert.equal(portal['features[subscription_cancel][mode]'], 'at_period_end'); assert.equal(portal['features[invoice_history][enabled]'], 'true')
+  assert.equal(portal['business_profile[privacy_policy_url]'], 'https://feasibility.trialagents.com/privacy')
+  // Run again, and from a new process: nothing is created twice.
+  await first.setup(); await stripeBilling({stripeRequest: stripe, stripeMode: () => 'test'}).setup()
+  assert.equal(calls.filter(c => c.path === '/prices').length, 1); assert.equal(calls.filter(c => c.path === '/billing_portal/configurations').length, 1)
+  // Not configured: nothing is called.
+  const before = calls.length
+  assert.deepEqual(await stripeBilling({stripeRequest: stripe, stripeMode: () => 'not_configured'}).setup(), {mode: 'not_configured', ready: false}); assert.equal(calls.length, before)
+  // Manage billing opens Feasibility's own portal configuration.
+  await pg.query("UPDATE feasibility.workspace SET customer='cus_9',stripe_mode='test' WHERE id=$1", [w])
+  const withBilling = feasibility(db, {billing: first.checkout})
+  assert.equal((await withBilling(owner, {op: 'billing.portal', workspace: w})).url, 'https://billing.stripe.example/s')
+  assert.equal(calls.find(c => c.path === '/billing_portal/sessions').form.configuration, 'bpc_1')
+})
+
 test('directory: ranked and paged from the Intel search, recorded emails labelled; contacts added keep their CTIS source; running; busy', async () => {
   const site = (i, email) => ({id: 's' + i, name: 'Site ' + i, country: 'DE', rank: i, contact: email ? {name: 'Dr ' + i, email} : null,
     matchedPIs: [{id: 'p' + i, name: 'PI ' + i, department: 'Pneumology', email: 'pi' + i + '@site.example', taTrials: 4, indicationTrials: 2}],

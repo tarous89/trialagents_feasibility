@@ -24,9 +24,40 @@ export function stripeBilling({stripeRequest, stripeMode, priceId = () => null, 
     const prices = await api('/prices?lookup_keys[]=' + lookupKey + '&limit=1')
     if (prices.data?.[0]?.id) return prices.data[0].id
     check(createIfMissing, 'Feasibility price unavailable', 503)
-    const price = await api('/prices', {lookup_key: lookupKey, currency: 'eur', unit_amount: String(amount), 'recurring[interval]': 'month', 'product_data[name]': name}, lookupKey)
+    const price = await api('/prices', {lookup_key: lookupKey, currency: 'eur', unit_amount: String(amount), 'recurring[interval]': 'month', 'product_data[name]': name,
+      'product_data[metadata][feasibility_plan]': plan, 'metadata[feasibility_plan]': plan}, lookupKey + '-' + mode)
     check(price.id, 'Feasibility price unavailable', 503)
     return price.id
+  }
+  // The customer portal Manage billing opens: Feasibility's own configuration, so its headline, links and features are
+  // Feasibility's (cancel at the end of the period, invoices, payment method, billing details), whatever the account's
+  // default portal says. It is found again by its metadata, so it is created once per mode.
+  const PORTAL = 'feasibility-portal-v1', portals = {}
+  async function portalConfiguration(mode) {
+    if (portals[mode]) return portals[mode]
+    const list = await api('/billing_portal/configurations?active=true&limit=100')
+    let config = list.data?.find(c => c.metadata?.feasibility_portal === PORTAL)
+    if (!config) config = await api('/billing_portal/configurations', {
+      'business_profile[headline]': 'Manage your TrialAgents Feasibility subscription',
+      'business_profile[privacy_policy_url]': origin + '/privacy', 'business_profile[terms_of_service_url]': origin + '/terms',
+      default_return_url: origin + '/?section=Billing',
+      'features[customer_update][enabled]': 'true', 'features[customer_update][allowed_updates][0]': 'email',
+      'features[customer_update][allowed_updates][1]': 'address', 'features[customer_update][allowed_updates][2]': 'tax_id',
+      'features[payment_method_update][enabled]': 'true', 'features[invoice_history][enabled]': 'true',
+      'features[subscription_cancel][enabled]': 'true', 'features[subscription_cancel][mode]': 'at_period_end',
+      'metadata[feasibility_portal]': PORTAL}, PORTAL + '-' + mode)
+    check(config?.id, 'Billing provider unavailable', 503)
+    return (portals[mode] = config.id)
+  }
+  // The Stripe objects Feasibility needs, set up by code as Intel's billing configuration is: the Premium product and price
+  // (found by lookup key, or created) and the portal configuration. Safe to run on every start; it creates nothing twice.
+  async function setup() {
+    const mode = stripeMode()
+    if (!['test', 'live'].includes(mode)) return {mode, ready: false}
+    const price = await planPrice(mode, 'premium', true)
+    const p = await api('/prices/' + encodeURIComponent(price))
+    check(p.active && p.currency === 'eur' && p.unit_amount === PLANS.premium.amount && p.recurring?.interval === 'month', 'Feasibility price is misconfigured', 503)
+    return {mode, ready: true, price, portal: await portalConfiguration(mode)}
   }
   async function checkout(q, w, u, op, input = {}) {
     const mode = stripeMode()
@@ -34,7 +65,7 @@ export function stripeBilling({stripeRequest, stripeMode, priceId = () => null, 
     check(!w.stripe_mode || w.stripe_mode === mode, 'Billing environment mismatch', 409)
     if (op === 'billing.portal') {
       check(w.customer, 'No billing account yet', 409)
-      return {url: (await api('/billing_portal/sessions', {customer: w.customer, return_url: origin + '/?section=Billing&workspace=' + w.id})).url}
+      return {url: (await api('/billing_portal/sessions', {customer: w.customer, configuration: await portalConfiguration(mode), return_url: origin + '/?section=Billing&workspace=' + w.id})).url}
     }
     const plan = input.plan
     check(plan in PLANS, 'Choose Premium')
@@ -87,5 +118,5 @@ export function stripeBilling({stripeRequest, stripeMode, priceId = () => null, 
     })
     return true
   }
-  return {checkout, webhook}
+  return {checkout, webhook, setup}
 }
