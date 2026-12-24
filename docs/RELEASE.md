@@ -138,7 +138,7 @@ Same accounts A and B.
 1. Build the submission ZIP and create the submission for `https://mcp.trialagents.com/feasibility/chatgpt` in the OpenAI developer platform; fill the form from `plugin.json`.
 2. Portal only: a recording of the five positive cases, and the reviewer account (below).
 3. **Rescan the tools in the submission dashboard after every deploy**, and check their annotations against the table below before submitting.
-4. Once published, put the listing link in `app/web/listings.json`, rebuild and stage; the website's Open in ChatGPT then opens the app.
+4. The [ChatGPT listing](https://chatgpt.com/plugins/plugin_asdk_app_6b1c21b915248191b47561a8bb684fc0) is published. Keep `app/web/listings.json` and the public Feasibility information pages in sync when changing this URL. Rebuild and stage the web app.
 
 ### Tool annotations
 
@@ -162,5 +162,5 @@ One TrialAgents account for both directories, on Premium, whose workspace has th
 
 - **Site sign-in does not prove the email yet.** Intel accounts are not email-verified, so the 192-bit link is what protects a questionnaire until Intel verifies email (as for Outsource's vendors).
 - **Files** are stored in Postgres, up to 8 MB each and 24 MB per call.
-- **Directory links.** Until each app is published and its link is in `app/web/listings.json`, the website's "Open in" buttons copy the prepared request with instructions.
+- **Directory links.** The website opens the published ChatGPT listing. Claude keeps the prepared request and copy instructions until its listing is available.
 - **The site directory** covers EU/EEA interventional trials recorded in CTIS; Free shows the first 10 rows. Contacts it returns are labelled unverified.

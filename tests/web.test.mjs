@@ -53,6 +53,20 @@ const S = page => page.evaluate(() => ({...window.feasibility.S, sup: undefined}
 const SPONSOR = 'alex@example.com', SITE = 'h.vogel@nordstadt.example', COLLEAGUE = 'lars.petersen@nordstadt.example'
 let sponsor, workspace, pre, full, fq, nordstadt
 
+test('App settings open the published ChatGPT listing and keep the Claude copy dialog', {skip: !chromium}, async () => {
+  const page = await as('listing@example.com')
+  try {
+    await page.goto(server.origin + '/#settings/App')
+    await page.evaluate(() => { window.open = (...args) => { window.openedListing = args } })
+    const cards = page.locator('.assistant-settings-cards')
+    await cards.locator('[data-handoff="ChatGPT"]').click()
+    assert.deepEqual(await page.evaluate(() => window.openedListing), ['https://chatgpt.com/plugins/plugin_asdk_app_6b1c21b915248191b47561a8bb684fc0', '_blank', 'noopener'])
+    assert.equal(await page.locator('#drawer[open]').count(), 0)
+    await cards.locator('[data-handoff="Claude"]').click()
+    assert.match(await page.locator('#drawer[open]').innerText(), /Continue in Claude/)
+  } finally { await page.context().close() }
+})
+
 test('the whole flow: example first, two projects, a draft with the new types and a CDA, the plan gate, sending, the site and the decision', {skip: !chromium}, async () => {
   sponsor = await as(SPONSOR)
   await sponsor.goto(server.origin + '/')
