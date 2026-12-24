@@ -10,11 +10,13 @@ import styles from './information.module.css';
 
 const email = 'contact@trialagents.com';
 const base = 'https://feasibility.trialagents.com/';
+const chatgptListing = 'https://chatgpt.com/plugins/plugin_asdk_app_6b1c21b915248191b47561a8bb684fc0';
 const pages = {
   about: {
     title: 'TrialAgents Feasibility',
     description: 'Site feasibility and selection for clinical trials and non-interventional studies: find sites, send feasibility questionnaires and CDAs, follow up with sites, assess their answers and select sites with your team in TrialAgents Feasibility.',
     body: <>
+      <p><a href={chatgptListing} target="_blank" rel="noopener noreferrer">Open TrialAgents Feasibility in ChatGPT</a></p>
       <p>Find sites for a study from the TrialAgents site directory, which lists sites and investigators recorded on EU/EEA clinical-trial applications, and from your own lists, with the source of each suggestion. Contacts recorded in the directory are marked as unverified and added only once you approve them.</p>
       <p>Draft feasibility questionnaires from templates (full feasibility, early phase, pre-screen, retrospective chart review, registry or non-interventional study), with eligibility funnels built from your criteria, facility grids and budgets. Attach a confidentiality agreement (CDA) and choose what waits until it is final, then send the questionnaire to the sites you choose.</p>
       <p>Sites answer on their own page, signed in with the email address the questionnaire was sent to. They download and return the CDA, ask questions, upload files and add colleagues. You answer, follow up, extend deadlines and close or reopen questionnaires. A CDA becomes final only when someone marks it: a person on your team in the app, or your assistant when you ask, never automatically. Answers are stored with each project, ready to compare, rate against your criteria and turn into custom views, through to the selection and the notices to sites.</p>
@@ -29,7 +31,7 @@ const pages = {
       <h2>Before you connect</h2>
       <p>Use the TrialAgents account that owns the workspace or received its invitation. Projects, scope, site lists and draft questionnaires are free. Sending email to sites and inviting team members need the Premium plan; the owner manages the plan on this website. Your assistant workspace may also require an administrator to enable connectors.</p>
       <h2>Connect ChatGPT</h2>
-      <p>Open Plugins and select TrialAgents Feasibility if it is available to your workspace. Choose Connect and sign in to TrialAgents. If you are setting up a custom MCP connection, select Add custom MCP server and enter <code>https://mcp.trialagents.com/feasibility/chatgpt</code>. Choose OAuth and complete the sign-in prompt.</p>
+      <p>Open <a href={chatgptListing} target="_blank" rel="noopener noreferrer">TrialAgents Feasibility in ChatGPT</a>. Choose Connect and sign in to TrialAgents. If you are setting up a custom MCP connection, select Add custom MCP server and enter <code>https://mcp.trialagents.com/feasibility/chatgpt</code>. Choose OAuth and complete the sign-in prompt.</p>
       <h2>Connect Claude</h2>
       <p>Open Customize → Connectors and select TrialAgents Feasibility if available. For a custom connection, add a remote connector with <code>https://mcp.trialagents.com/feasibility/claude</code>. If you are asked to choose an OAuth client for manual setup, choose automatic registration. Select Connect and sign in to TrialAgents.</p>
       <h2>Try it in a conversation</h2>
